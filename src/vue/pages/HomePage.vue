@@ -67,7 +67,7 @@ const dataTypes = ['Activities', 'Sleep', 'Steps', 'Heart Rate', 'Weight', 'Food
 const integrations: Record<string, string[]> = {
 	Foursquare: ['', '', '', '', '', '', 'x'],
 	Goodreads: ['', '', '', '', '', '', 'x'],
-	'Google Fit': ['x', 'x', '', 'x', 'x', 'x', ''],
+	'Google Health': ['x', 'x', 'x', 'x', 'x', 'x', 'x'],
 	Hexoskin: ['x', 'x', '', '', '', '', ''],
 	'Last.fm': ['', '', '', '', '', '', 'x'],
 	MapMyFitness: ['x', 'x', '', '', 'x', '', ''],

@@ -26,10 +26,10 @@ describe('CreateTaskDialog', () => {
 	});
 
 	it('resolves the defaults of the initial task type', async () => {
-		const { vm } = await open('google-activities');
+		const { vm } = await open('google-health-activities');
 
-		expect(vm.selectedType.id).toBe('google-activities');
-		expect(vm.settings).toEqual({ timezone: 'America/Los_Angeles', derived: false, metric: true, marker: '2025-05-01' });
+		expect(vm.selectedType.id).toBe('google-health-activities');
+		expect(vm.settings).toEqual({ timezone: 'America/Los_Angeles', metric: true, marker: '2025-05-01' });
 	});
 
 	it.each([
