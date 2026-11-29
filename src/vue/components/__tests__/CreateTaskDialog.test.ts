@@ -26,10 +26,10 @@ describe('CreateTaskDialog', () => {
 	});
 
 	it('resolves the defaults of the initial task type', async () => {
-		const { vm } = await open('fitbit-steps');
+		const { vm } = await open('google-activities');
 
-		expect(vm.selectedType.id).toBe('fitbit-steps');
-		expect(vm.settings).toEqual({ tag: 'steps', hourly: false, marker: '2026-02-01' });
+		expect(vm.selectedType.id).toBe('google-activities');
+		expect(vm.settings).toEqual({ timezone: 'America/Los_Angeles', derived: false, metric: true, marker: '2025-05-01' });
 	});
 
 	it('defaults timezones to the local one', async () => {

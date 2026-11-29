@@ -16,7 +16,7 @@ interface TaskListVM {
 	formatTooltip(task: object): string;
 }
 
-const page = (total: number, ids: string[]) => apiResponse({ total, tasks: ids.map((id) => ({ '@id': id, type: 'fitbit-steps' })) });
+const page = (total: number, ids: string[]) => apiResponse({ total, tasks: ids.map((id) => ({ '@id': id, type: 'withings-steps' })) });
 
 async function open() {
 	const get = vi.spyOn(api, 'get').mockResolvedValue(page(12, ['t1', 't2']));
@@ -74,14 +74,14 @@ describe('TaskListDialog', () => {
 
 	it('asks for authorization when the task needs new credentials', async () => {
 		const { wrapper, vm, alertApi, get } = await open();
-		get.mockResolvedValueOnce(apiResponse({ '@id': 't1', type: 'fitbit-steps' }, { 'X-Credentials': 'fitbit' }));
-		const post = vi.spyOn(api, 'post').mockResolvedValue(apiResponse({ '@id': 'c1', authorizationUrl: 'https://fitbit.example/auth' }));
+		get.mockResolvedValueOnce(apiResponse({ '@id': 't1', type: 'withings-steps' }, { 'X-Credentials': 'withings' }));
+		const post = vi.spyOn(api, 'post').mockResolvedValue(apiResponse({ '@id': 'c1', authorizationUrl: 'https://withings.example/auth' }));
 
 		await vm.runTask('t1');
 
-		expect(post).toHaveBeenCalledWith('/credentials/', { type: 'fitbit' });
+		expect(post).toHaveBeenCalledWith('/credentials/', { type: 'withings' });
 		expect(localStorage.getItem('credentials')).toBe('c1');
-		expect(alertApi.alert.value).toMatchObject({ message: 'fitbit requires authorization', action: { label: 'Authorize', url: 'https://fitbit.example/auth' } });
+		expect(alertApi.alert.value).toMatchObject({ message: 'withings requires authorization', action: { label: 'Authorize', url: 'https://withings.example/auth' } });
 		expect(wrapper.emitted('task-ran')).toBeUndefined();
 		vi.advanceTimersByTime(1000);
 		expect(wrapper.emitted('task-ran')).toHaveLength(1);
