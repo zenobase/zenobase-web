@@ -11,7 +11,7 @@ import ScatterplotSettingsDialog from '../ScatterplotSettingsDialog.vue';
 import ScoreboardSettingsDialog from '../ScoreboardSettingsDialog.vue';
 import TimelineSettingsDialog from '../TimelineSettingsDialog.vue';
 
-interface DialogVM {
+interface WidgetSettingsDialogState {
 	draft: WidgetSettings;
 	canSubmit: boolean;
 	save(): void;
@@ -24,7 +24,7 @@ async function open(form: Component, settings: Partial<WidgetSettings>) {
 		global: { plugins: [vuetify] },
 	});
 	await nextTick();
-	const vm = wrapper.vm as unknown as DialogVM;
+	const vm = wrapper.vm as unknown as WidgetSettingsDialogState;
 	return {
 		vm,
 		form: wrapper.findComponent(form),

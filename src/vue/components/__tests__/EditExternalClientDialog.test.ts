@@ -4,7 +4,7 @@ import { apiResponse, mountDialog as mount } from '../../__tests__/mount';
 import api from '../../api';
 import EditExternalClientDialog from '../EditExternalClientDialog.vue';
 
-interface EditExternalClientVM {
+interface EditExternalClientDialogState {
 	selected: Set<string>;
 	message: string;
 	save(): Promise<void>;
@@ -26,7 +26,7 @@ function mountDialog(app: ExternalClient) {
 		{ '@id': 'b2', label: 'Sleep' },
 		{ '@id': 'b3', label: 'Steps' },
 	];
-	return mount<EditExternalClientVM>(EditExternalClientDialog, { userId: 'user-1', app, buckets });
+	return mount<EditExternalClientDialogState>(EditExternalClientDialog, { userId: 'user-1', app, buckets });
 }
 
 // Vuetify dialogs render in a Teleport, so read the whole document.

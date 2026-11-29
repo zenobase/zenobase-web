@@ -6,7 +6,7 @@ import api, { ApiError } from '../../api';
 import { authKey } from '../../composables/useAuth';
 import EditBucketDialog from '../EditBucketDialog.vue';
 
-interface EditBucketVM {
+interface EditBucketDialogState {
 	newBucket: Bucket;
 	message: string;
 	isFormValid: boolean;
@@ -36,7 +36,7 @@ async function open(bucket: Partial<Bucket> = {}, currentUser: User = user) {
 		}),
 	);
 	const props = { bucketId: 'b1', bucket: { '@id': 'b1', label: 'Runs', roles: [owner], version: 3, ...bucket } };
-	const result = await mountDialog<EditBucketVM>(EditBucketDialog, props, { [authKey as symbol]: { user: ref(currentUser) } });
+	const result = await mountDialog<EditBucketDialogState>(EditBucketDialog, props, { [authKey as symbol]: { user: ref(currentUser) } });
 	return { ...result, get };
 }
 

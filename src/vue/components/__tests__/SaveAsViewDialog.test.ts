@@ -5,7 +5,7 @@ import { apiResponse, mountDialog } from '../../__tests__/mount';
 import api, { ApiError } from '../../api';
 import SaveAsViewDialog from '../SaveAsViewDialog.vue';
 
-interface SaveAsViewVM {
+interface SaveAsViewDialogState {
 	label: string;
 	message: string;
 	create(): Promise<void>;
@@ -14,7 +14,7 @@ interface SaveAsViewVM {
 const bucket: Bucket = { '@id': 'b1', label: 'Runs', roles: [], widgets: [{ id: 'w1', type: 'list' }] };
 
 function open(constraints: string[] = []) {
-	return mountDialog<SaveAsViewVM>(SaveAsViewDialog, { bucketId: 'b1', bucket, constraints: constraints.map((c) => Constraint.parse(c)) });
+	return mountDialog<SaveAsViewDialogState>(SaveAsViewDialog, { bucketId: 'b1', bucket, constraints: constraints.map((c) => Constraint.parse(c)) });
 }
 
 describe('SaveAsViewDialog', () => {

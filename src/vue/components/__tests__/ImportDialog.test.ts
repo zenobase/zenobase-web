@@ -4,7 +4,7 @@ import { apiResponse, mountDialog } from '../../__tests__/mount';
 import api, { ApiError } from '../../api';
 import ImportDialog from '../ImportDialog.vue';
 
-interface ImportVM {
+interface ImportDialogState {
 	formats: Array<{ id: string }>;
 	selectedFormat: { id: string };
 	settings: Record<string, unknown>;
@@ -14,7 +14,7 @@ interface ImportVM {
 }
 
 async function open() {
-	const result = await mountDialog<ImportVM>(ImportDialog, { bucketId: 'b1' });
+	const result = await mountDialog<ImportDialogState>(ImportDialog, { bucketId: 'b1' });
 	return { ...result, select: (format: string) => (result.vm.selectedFormat = result.vm.formats.find((f) => f.id === format)!) };
 }
 

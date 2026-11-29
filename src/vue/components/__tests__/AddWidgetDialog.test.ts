@@ -3,13 +3,13 @@ import type { Bucket, WidgetSettings } from '../../../types';
 import { mountDialog } from '../../__tests__/mount';
 import AddWidgetDialog from '../AddWidgetDialog.vue';
 
-interface AddWidgetVM {
+interface AddWidgetDialogState {
 	findTemplates(): Array<{ type: string }>;
 }
 
 function open(widgets: WidgetSettings[] = []) {
 	const bucket: Bucket = { '@id': 'b1', roles: [], widgets };
-	return mountDialog<AddWidgetVM>(AddWidgetDialog, { bucketId: 'b1', bucket, placement: 'right' });
+	return mountDialog<AddWidgetDialogState>(AddWidgetDialog, { bucketId: 'b1', bucket, placement: 'right' });
 }
 
 describe('AddWidgetDialog', () => {

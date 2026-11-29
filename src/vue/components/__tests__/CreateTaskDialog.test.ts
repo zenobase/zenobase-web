@@ -4,7 +4,7 @@ import { apiResponse, mountDialog } from '../../__tests__/mount';
 import api, { ApiError } from '../../api';
 import CreateTaskDialog from '../CreateTaskDialog.vue';
 
-interface CreateTaskVM {
+interface CreateTaskDialogState {
 	types: Array<{ id: string }>;
 	selectedType: { id: string };
 	settings: Record<string, unknown>;
@@ -13,7 +13,7 @@ interface CreateTaskVM {
 }
 
 function open(initialType?: string) {
-	return mountDialog<CreateTaskVM>(CreateTaskDialog, { bucketId: 'b1', initialType });
+	return mountDialog<CreateTaskDialogState>(CreateTaskDialog, { bucketId: 'b1', initialType });
 }
 
 describe('CreateTaskDialog', () => {

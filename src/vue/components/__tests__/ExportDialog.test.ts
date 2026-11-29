@@ -4,14 +4,14 @@ import { mountDialog } from '../../__tests__/mount';
 import api, { ApiError } from '../../api';
 import ExportDialog from '../ExportDialog.vue';
 
-interface ExportVM {
+interface ExportDialogState {
 	media: string;
 	infoMessage: string;
 	submit(): Promise<void>;
 }
 
 function open(total: number, constraints: string[] = []) {
-	return mountDialog<ExportVM>(ExportDialog, { bucketId: 'b1', total, constraints: constraints.map((c) => Constraint.parse(c)) });
+	return mountDialog<ExportDialogState>(ExportDialog, { bucketId: 'b1', total, constraints: constraints.map((c) => Constraint.parse(c)) });
 }
 
 describe('ExportDialog', () => {

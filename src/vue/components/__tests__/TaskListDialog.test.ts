@@ -4,7 +4,7 @@ import { apiResponse, mountDialog } from '../../__tests__/mount';
 import api, { ApiError } from '../../api';
 import TaskListDialog from '../TaskListDialog.vue';
 
-interface TaskListVM {
+interface TaskListDialogState {
 	tasks: Array<{ '@id': string }> | null;
 	message: string;
 	hasPrev(): boolean;
@@ -20,7 +20,7 @@ const page = (total: number, ids: string[]) => apiResponse({ total, tasks: ids.m
 
 async function open() {
 	const get = vi.spyOn(api, 'get').mockResolvedValue(page(12, ['t1', 't2']));
-	const result = await mountDialog<TaskListVM>(TaskListDialog, { bucketId: 'b1' });
+	const result = await mountDialog<TaskListDialogState>(TaskListDialog, { bucketId: 'b1' });
 	await flushPromises();
 	vi.useFakeTimers({ toFake: ['setTimeout'] });
 	return { ...result, get };
