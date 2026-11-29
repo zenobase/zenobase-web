@@ -33,6 +33,10 @@ function escapeCommas(s: unknown): unknown {
 	return typeof s === 'string' ? s.replace(/\\/g, '').replace(/,/g, '\\,') : s;
 }
 
+function sameConstraint(a: Constraint, b: Constraint): boolean {
+	return a.field === b.field && a.value === b.value && a.negated === b.negated && a.subfield === b.subfield;
+}
+
 export function useDashboard(
 	bucketId: MaybeRefOrGetter<string>,
 	httpGet: (url: string) => Promise<{ data: SearchResult }>,
@@ -83,10 +87,6 @@ export function useDashboard(
 			value['r'] = null;
 		}
 		return value;
-	}
-
-	function containsConstraint(constraint: Constraint): boolean {
-		return constraints.value.some((c) => c.field === constraint.field && c.value === constraint.value && c.negated === constraint.negated && c.subfield === constraint.subfield);
 	}
 
 	async function doSearch(q: Constraint[], facets: string[]): Promise<SearchResult> {
@@ -153,7 +153,7 @@ export function useDashboard(
 		totalB.value = null;
 	}
 
-	function addConstraint(field: string, value: string, replace = false, negated = false) {
+	function addTo(target: Ref<Constraint[]>, field: string, value: string, replace: boolean, negated: boolean) {
 		let subfield: string | null = null;
 		const p = field.indexOf('$');
 		if (p > 0) {
@@ -161,29 +161,30 @@ export function useDashboard(
 			field = field.substring(0, p);
 		}
 		const constraint = new Constraint(field, value, negated, subfield);
-		if (containsConstraint(constraint)) return;
+		if (target.value.some((c) => sameConstraint(c, constraint))) return;
 		if (replace) {
-			constraints.value = constraints.value.filter((c) => c.field !== constraint.field);
+			target.value = target.value.filter((c) => c.field !== constraint.field);
 		}
-		constraints.value = [...constraints.value, constraint];
+		target.value = [...target.value, constraint];
 		onLocationChange(locationParams());
 	}
 
-	function addConstraintB(field: string, value: string, replace = false, negated = false) {
-		let subfield: string | null = null;
-		const p = field.indexOf('$');
-		if (p > 0) {
-			subfield = field.substring(p + 1);
-			field = field.substring(0, p);
-		}
-		const constraint = new Constraint(field, value, negated, subfield);
-		if (constraintsB.value.some((c) => c.field === constraint.field && c.value === constraint.value && c.negated === constraint.negated && c.subfield === constraint.subfield)) return;
-		if (replace) {
-			constraintsB.value = constraintsB.value.filter((c) => c.field !== constraint.field);
-		}
-		constraintsB.value = [...constraintsB.value, constraint];
+	function removeFrom(target: Ref<Constraint[]>, constraint: Constraint) {
+		target.value = target.value.filter((c) => !sameConstraint(c, constraint));
 		onLocationChange(locationParams());
 	}
+
+	function invertIn(target: Ref<Constraint[]>, constraint: Constraint) {
+		target.value = target.value.map((c) => (sameConstraint(c, constraint) ? c.invert() : c));
+		onLocationChange(locationParams());
+	}
+
+	const addConstraint = (field: string, value: string, replace = false, negated = false) => addTo(constraints, field, value, replace, negated);
+	const addConstraintB = (field: string, value: string, replace = false, negated = false) => addTo(constraintsB, field, value, replace, negated);
+	const removeConstraint = (constraint: Constraint) => removeFrom(constraints, constraint);
+	const removeConstraintB = (constraint: Constraint) => removeFrom(constraintsB, constraint);
+	const invertConstraint = (constraint: Constraint) => invertIn(constraints, constraint);
+	const invertConstraintB = (constraint: Constraint) => invertIn(constraintsB, constraint);
 
 	function swapAB() {
 		const tmp = constraints.value;
@@ -194,32 +195,6 @@ export function useDashboard(
 
 	function addConstraints(newConstraints: Constraint[]) {
 		constraints.value = [...constraints.value, ...newConstraints];
-		onLocationChange(locationParams());
-	}
-
-	function removeConstraint(constraint: Constraint) {
-		constraints.value = constraints.value.filter((c) => !(c.field === constraint.field && c.value === constraint.value && c.negated === constraint.negated && c.subfield === constraint.subfield));
-		onLocationChange(locationParams());
-	}
-
-	function removeConstraintB(constraint: Constraint) {
-		constraintsB.value = constraintsB.value.filter(
-			(c) => !(c.field === constraint.field && c.value === constraint.value && c.negated === constraint.negated && c.subfield === constraint.subfield),
-		);
-		onLocationChange(locationParams());
-	}
-
-	function invertConstraint(constraint: Constraint) {
-		constraints.value = constraints.value.map((c) =>
-			c.field === constraint.field && c.value === constraint.value && c.negated === constraint.negated && c.subfield === constraint.subfield ? c.invert() : c,
-		);
-		onLocationChange(locationParams());
-	}
-
-	function invertConstraintB(constraint: Constraint) {
-		constraintsB.value = constraintsB.value.map((c) =>
-			c.field === constraint.field && c.value === constraint.value && c.negated === constraint.negated && c.subfield === constraint.subfield ? c.invert() : c,
-		);
 		onLocationChange(locationParams());
 	}
 

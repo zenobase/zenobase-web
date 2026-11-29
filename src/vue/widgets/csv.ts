@@ -8,6 +8,10 @@ export function unwrapValue(v: unknown): { value: string; unit: string } {
 	return { value: String(v ?? ''), unit: '' };
 }
 
+export function toNumber(v: unknown): number {
+	return Number(typeof v === 'object' && v !== null && '@value' in v ? (v as UnitValue)['@value'] : v);
+}
+
 export function toFilename(label: string): string {
 	return label.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_|_$/g, '') || 'export';
 }
