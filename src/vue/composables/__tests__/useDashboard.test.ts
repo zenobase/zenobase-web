@@ -232,4 +232,43 @@ describe('useDashboard', () => {
 			expect(parent.constraints.value).toHaveLength(1);
 		});
 	});
+
+	describe('comparison constraints', () => {
+		function setup() {
+			return createTestComponent('bucket1', vi.fn().mockResolvedValue({ data: { total: 42 } }));
+		}
+
+		it('adds, replaces, inverts and removes them independently of A', () => {
+			const { parent, locationChanges } = setup();
+			parent.addConstraint('tag', 'run');
+			parent.addConstraintB('tag', 'walk');
+			parent.addConstraintB('tag', 'walk');
+			parent.addConstraintB('distance$unit', 'km');
+			parent.addConstraintB('tag', 'hike', true);
+
+			expect(parent.constraintsB.value.map((c) => c.toString())).toEqual(['distance$unit:km', 'tag:hike']);
+			expect(locationChanges.at(-1)).toEqual({ q: ['tag:run'], r: ['distance$unit:km', 'tag:hike'] });
+
+			const [unit, tag] = parent.constraintsB.value;
+			expect(parent.getConstraintsB('tag')).toEqual([tag]);
+			parent.invertConstraintB(tag);
+			parent.removeConstraintB(unit);
+
+			expect(parent.constraintsB.value.map((c) => c.toString())).toEqual(['-tag:hike']);
+			expect(parent.constraints.value.map((c) => c.toString())).toEqual(['tag:run']);
+		});
+
+		it.each([
+			['swaps A and B', 'walk', { q: ['tag:walk'], r: ['tag:run'] }],
+			['starts a comparison from A when there is no B', null, { q: ['tag:run'], r: ['tag:run'] }],
+		])('%s', (_, b, expected) => {
+			const { parent, locationChanges } = setup();
+			parent.addConstraint('tag', 'run');
+			if (b) parent.addConstraintB('tag', b);
+
+			parent.swapAB();
+
+			expect(locationChanges.at(-1)).toEqual(expected);
+		});
+	});
 });

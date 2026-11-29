@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { Constraint } from '../../../utils/constraint';
 import PolarWidget from '../PolarWidget.vue';
-import { createEChartsStub, feedData, mountWidget } from './helpers';
+import { feedData, mountChartWidget } from './helpers';
 
 describe('PolarWidget', () => {
 	const settings = { id: 'w1', value_field: 'duration', interval: 'hour_of_day' };
@@ -14,11 +14,7 @@ describe('PolarWidget', () => {
 	}));
 
 	function mountWithStub(settingsOverride?: Record<string, unknown>) {
-		const { Stub, capturedOptions } = createEChartsStub();
-		const result = mountWidget(PolarWidget, settingsOverride ?? settings, {
-			stubs: { EChartsChart: Stub },
-		});
-		return { ...result, capturedOptions };
+		return mountChartWidget(PolarWidget, settingsOverride ?? settings);
 	}
 
 	it('shows loading state initially', () => {
@@ -59,6 +55,41 @@ describe('PolarWidget', () => {
 		expect(series[1].name).toContain('-B');
 	});
 
+	describe('average line', () => {
+		type Series = { type: string; renderItem?: (params: unknown) => { shape: { x2: number; y2: number } } };
+		const peakAt = (...indexes: number[]) => mockData.map((d, i) => ({ ...d, count: indexes.includes(i) ? 10 : 0 }));
+
+		function avgLines(options: unknown): Series[] {
+			return ((options as Record<string, unknown>).series as Series[]).filter((s) => s.type === 'custom');
+		}
+
+		function lineEnd(series: Series) {
+			const { shape } = series.renderItem!({ coordSys: { cx: 0, cy: 0, r: 1 } });
+			return [shape.x2, shape.y2];
+		}
+
+		it('is absent unless enabled', async () => {
+			const { dashboard, capturedOptions } = mountWithStub();
+			await feedData(dashboard, 'w1', peakAt(0));
+			await flushPromises();
+
+			expect(avgLines(capturedOptions.value)).toHaveLength(0);
+		});
+
+		it('points A and B lines at their means, across the wraparound', async () => {
+			const { dashboard, capturedOptions } = mountWithStub({ ...settings, mark: 'avg' });
+			await feedData(dashboard, 'w1', peakAt(23, 0), peakAt(6));
+			await flushPromises();
+
+			const [a, b] = avgLines(capturedOptions.value).map(lineEnd);
+			const between23And0 = -Math.PI / 2 - Math.PI / 24;
+			expect(a[0]).toBeCloseTo(Math.cos(between23And0));
+			expect(a[1]).toBeCloseTo(Math.sin(between23And0));
+			expect(b[0]).toBeCloseTo(1);
+			expect(b[1]).toBeCloseTo(0);
+		});
+	});
+
 	it('shows "None" for empty data', async () => {
 		const { wrapper, dashboard } = mountWithStub();
 		await feedData(dashboard, 'w1', []);
@@ -72,5 +103,18 @@ describe('PolarWidget', () => {
 		await flushPromises();
 
 		expect(capturedOptions.value).toMatchSnapshot();
+	});
+
+	it.each([
+		[0, '3'],
+		[1, '5'],
+	])('filters by the clicked interval of series %d', async (seriesIndex, value) => {
+		const { dashboard, handlers } = mountWithStub();
+		dashboard.constraintsB.value = [new Constraint('tag', 'x')];
+		await feedData(dashboard, 'w1', mockData, mockData.slice(2));
+
+		handlers['click']!({ seriesIndex, dataIndex: 3 });
+
+		expect(dashboard.addConstraint).toHaveBeenCalledWith('timestamp.hour_of_day', value, true, undefined);
 	});
 });

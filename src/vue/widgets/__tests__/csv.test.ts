@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { spyDownload } from '../../__tests__/download';
+import { downloadCsv, toFilename, unwrapValue } from '../csv';
+
+describe('unwrapValue', () => {
+	it.each([
+		[
+			{ '@value': 70.5, unit: 'kg' },
+			{ value: '70.5', unit: 'kg' },
+		],
+		[{ '@value': 3 }, { value: '3', unit: '' }],
+		[42, { value: '42', unit: '' }],
+		[null, { value: '', unit: '' }],
+	])('unwraps %j', (input, expected) => {
+		expect(unwrapValue(input)).toEqual(expected);
+	});
+});
+
+describe('toFilename', () => {
+	it.each([
+		['Weight (kg) / day', 'Weight_kg_day'],
+		['step-count_2026', 'step-count_2026'],
+		['???', 'export'],
+	])('turns %j into %j', (label, expected) => {
+		expect(toFilename(label)).toBe(expected);
+	});
+});
+
+describe('downloadCsv', () => {
+	it('downloads the rows as a CSV file', async () => {
+		const download = spyDownload();
+
+		downloadCsv(
+			[
+				['date', 'count'],
+				['2026-01-01', '3'],
+			],
+			'steps.csv',
+		);
+
+		expect(await download.text()).toBe('date,count\n2026-01-01,3');
+		expect(download.link().download).toBe('steps.csv');
+		expect(download.revokeObjectURL).toHaveBeenCalledWith('blob:1');
+		expect(document.querySelector('a')).toBeNull();
+	});
+});

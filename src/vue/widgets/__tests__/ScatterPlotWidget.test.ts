@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { Constraint } from '../../../utils/constraint';
 import ScatterPlotWidget from '../ScatterPlotWidget.vue';
-import { createEChartsStub, feedData, mountWidget } from './helpers';
+import { feedData, mountChartWidget } from './helpers';
 
 describe('ScatterPlotWidget', () => {
 	const settings = { id: 'w1', field_x: 'duration', field_y: 'rating' };
@@ -15,11 +15,7 @@ describe('ScatterPlotWidget', () => {
 	];
 
 	function mountWithStub(settingsOverride?: Record<string, unknown>) {
-		const { Stub, capturedOptions, allCapturedOptions } = createEChartsStub();
-		const result = mountWidget(ScatterPlotWidget, settingsOverride ?? settings, {
-			stubs: { EChartsChart: Stub },
-		});
-		return { ...result, capturedOptions, allCapturedOptions };
+		return mountChartWidget(ScatterPlotWidget, settingsOverride ?? settings);
 	}
 
 	it('shows loading state initially', () => {
