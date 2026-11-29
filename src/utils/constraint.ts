@@ -18,6 +18,10 @@ export class Constraint {
 		return new Constraint(this.field, this.value, !this.negated, this.subfield);
 	}
 
+	equals(other: Constraint): boolean {
+		return this.field === other.field && this.value === other.value && this.negated === other.negated && this.subfield === other.subfield;
+	}
+
 	toString(): string {
 		const field = this.field + (this.subfield ? SUBFIELD_SEPARATOR + this.subfield : '');
 		return (this.negated ? '-' : '') + field + FIELD_SEPARATOR + this.value;

@@ -33,10 +33,6 @@ function escapeCommas(s: unknown): unknown {
 	return typeof s === 'string' ? s.replace(/\\/g, '').replace(/,/g, '\\,') : s;
 }
 
-function sameConstraint(a: Constraint, b: Constraint): boolean {
-	return a.field === b.field && a.value === b.value && a.negated === b.negated && a.subfield === b.subfield;
-}
-
 export function useDashboard(
 	bucketId: MaybeRefOrGetter<string>,
 	httpGet: (url: string) => Promise<{ data: SearchResult }>,
@@ -161,7 +157,7 @@ export function useDashboard(
 			field = field.substring(0, p);
 		}
 		const constraint = new Constraint(field, value, negated, subfield);
-		if (target.value.some((c) => sameConstraint(c, constraint))) return;
+		if (target.value.some((c) => c.equals(constraint))) return;
 		if (replace) {
 			target.value = target.value.filter((c) => c.field !== constraint.field);
 		}
@@ -170,12 +166,12 @@ export function useDashboard(
 	}
 
 	function removeFrom(target: Ref<Constraint[]>, constraint: Constraint) {
-		target.value = target.value.filter((c) => !sameConstraint(c, constraint));
+		target.value = target.value.filter((c) => !c.equals(constraint));
 		onLocationChange(locationParams());
 	}
 
 	function invertIn(target: Ref<Constraint[]>, constraint: Constraint) {
-		target.value = target.value.map((c) => (sameConstraint(c, constraint) ? c.invert() : c));
+		target.value = target.value.map((c) => (c.equals(constraint) ? c.invert() : c));
 		onLocationChange(locationParams());
 	}
 
