@@ -84,11 +84,17 @@ abbr {
 	border-bottom: 2px solid rgb(var(--v-theme-primary));
 }
 
-.tab-settings-icon {
+.tab-settings-icon,
+.add-widget-icon {
 	opacity: 0.5;
 }
 
 .tab-settings-icon:hover {
+	opacity: 1;
+}
+
+.v-tab:hover .add-widget-icon,
+.v-tab:focus-visible .add-widget-icon {
 	opacity: 1;
 }
 
