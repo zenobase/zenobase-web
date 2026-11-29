@@ -20,7 +20,7 @@ import ListSettingsDialog from './ListSettingsDialog.vue';
 import MapSettingsDialog from './MapSettingsDialog.vue';
 import PolarSettingsDialog from './PolarSettingsDialog.vue';
 import RatingsSettingsDialog from './RatingsSettingsDialog.vue';
-import ScatterplotSettingsDialog from './ScatterplotSettingsDialog.vue';
+import ScatterPlotSettingsDialog from './ScatterPlotSettingsDialog.vue';
 import ScoreboardSettingsDialog from './ScoreboardSettingsDialog.vue';
 import TimelineSettingsDialog from './TimelineSettingsDialog.vue';
 
@@ -33,7 +33,7 @@ export const SETTINGS_DIALOGS: Record<WidgetType, Component> = {
 	scoreboard: ScoreboardSettingsDialog,
 	timeline: TimelineSettingsDialog,
 	polar: PolarSettingsDialog,
-	scatterplot: ScatterplotSettingsDialog,
+	scatterplot: ScatterPlotSettingsDialog,
 	map: MapSettingsDialog,
 	heatmap: HeatmapSettingsDialog,
 };
