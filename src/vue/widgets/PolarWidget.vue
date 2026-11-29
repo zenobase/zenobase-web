@@ -46,6 +46,7 @@ const chartOptions = ref<Record<string, unknown> | null>(null);
 const chartHeight = ref<number | undefined>();
 
 /**
+ * Circular mean of the counts, in (fractional) category units within [0, data.length).
  * Based on https://stackoverflow.com/a/18070247/1144085
  */
 function circularAvg(data: PolarEntry[]): number {
@@ -60,28 +61,26 @@ function circularAvg(data: PolarEntry[]): number {
 	if (z < 0) {
 		z += 2 * Math.PI;
 	}
-	return (Math.round((z / f) * 2) / 2) % data.length;
+	return z / f;
 }
 
 /**
- * Sector behind the bars, centred on the circular average. Drawn as a custom series
- * because markArea doesn't support polar axes; a sector also wraps past index 0 on its own.
- * The average stays out of the series data, which would otherwise stretch the radius axis.
+ * Radial line from the centre at the circular mean, drawn as a custom series because markArea
+ * doesn't support polar axes. The mean stays out of the series data, which would otherwise
+ * stretch the radius axis.
  */
-function avgHighlight(data: PolarEntry[], color: string): Record<string, unknown> {
-	const width = (2 * Math.PI) / data.length;
-	const avg = circularAvg(data);
+function avgLine(data: PolarEntry[], color: string): Record<string, unknown> {
+	// Category 0 is centred at 12 o'clock (see startAngle), and angles run clockwise.
+	const angle = -Math.PI / 2 + (circularAvg(data) * 2 * Math.PI) / data.length;
 	return {
 		type: 'custom',
 		coordinateSystem: 'polar',
 		data: [0],
 		silent: true,
-		z: 1,
-		renderItem: (params: { coordSys: { cx: number; cy: number; r: number; r0: number } }) => {
-			// Category 0 is centred at 12 o'clock (see startAngle), and angles run clockwise.
-			const startAngle = -Math.PI / 2 + (avg - 0.5) * width;
-			const { cx, cy, r, r0 } = params.coordSys;
-			return { type: 'sector', shape: { cx, cy, r, r0, startAngle, endAngle: startAngle + width }, style: { fill: color } };
+		z: 3,
+		renderItem: (params: { coordSys: { cx: number; cy: number; r: number } }) => {
+			const { cx, cy, r } = params.coordSys;
+			return { type: 'line', shape: { x1: cx, y1: cy, x2: cx + r * Math.cos(angle), y2: cy + r * Math.sin(angle) }, style: { stroke: color, lineWidth: 2 } };
 		},
 	};
 }
@@ -159,8 +158,8 @@ function draw() {
 	}
 
 	if (props.settings.mark === 'avg') {
-		if (times.value?.length) allSeries.push(avgHighlight(times.value, `rgba(${BRAND_BLUE_RGB}, 0.15)`));
-		if (timesB.value?.length) allSeries.push(avgHighlight(timesB.value, 'rgba(204, 102, 0, 0.15)'));
+		if (times.value?.length) allSeries.push(avgLine(times.value, `rgb(${BRAND_BLUE_RGB})`));
+		if (timesB.value?.length) allSeries.push(avgLine(timesB.value, 'rgb(204, 102, 0)'));
 	}
 
 	const size = props.settings.placement === 'top' ? 150 : 350;

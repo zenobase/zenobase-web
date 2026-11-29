@@ -59,50 +59,49 @@ describe('PolarWidget', () => {
 		expect(series[1].name).toContain('-B');
 	});
 
-	describe('average interval highlight', () => {
-		type Series = { type: string; renderItem?: (params: unknown) => { shape: { startAngle: number; endAngle: number } } };
-		const coordSys = { cx: 0, cy: 0, r: 100, r0: 0 };
-		const width = (2 * Math.PI) / 24;
-		// Symmetric around 0h, so the average lands on index 0 and the sector straddles 12 o'clock.
-		const peakAtMidnight = mockData.map((d, i) => ({ ...d, count: i === 0 ? 10 : i === 1 || i === 23 ? 5 : 0 }));
+	describe('average line', () => {
+		type Series = { type: string; renderItem?: (params: unknown) => { shape: { x2: number; y2: number } } };
+		const peakAt = (...indexes: number[]) => mockData.map((d, i) => ({ ...d, count: indexes.includes(i) ? 10 : 0 }));
 
-		function highlights(options: unknown): Series[] {
+		function avgLines(options: unknown): Series[] {
 			return ((options as Record<string, unknown>).series as Series[]).filter((s) => s.type === 'custom');
 		}
 
-		function sectorAngles(series: Series) {
-			const { shape } = series.renderItem!({ coordSys });
-			return [shape.startAngle, shape.endAngle];
+		function lineEnd(series: Series) {
+			const { shape } = series.renderItem!({ coordSys: { cx: 0, cy: 0, r: 1 } });
+			return [shape.x2, shape.y2];
 		}
 
 		it('is absent unless enabled', async () => {
 			const { dashboard, capturedOptions } = mountWithStub();
-			await feedData(dashboard, 'w1', peakAtMidnight);
+			await feedData(dashboard, 'w1', peakAt(0));
 			await flushPromises();
 
-			expect(highlights(capturedOptions.value)).toHaveLength(0);
+			expect(avgLines(capturedOptions.value)).toHaveLength(0);
 		});
 
-		it('wraps around index 0', async () => {
+		it('points between categories across the wraparound', async () => {
 			const { dashboard, capturedOptions } = mountWithStub({ ...settings, mark: 'avg' });
-			await feedData(dashboard, 'w1', peakAtMidnight);
+			await feedData(dashboard, 'w1', peakAt(23, 0));
 			await flushPromises();
 
-			const [series] = highlights(capturedOptions.value);
-			const [start, end] = sectorAngles(series);
-			expect(start).toBeCloseTo(-Math.PI / 2 - width / 2);
-			expect(end).toBeCloseTo(-Math.PI / 2 + width / 2);
+			// Halfway between 23h and 0h, i.e. just left of 12 o'clock.
+			const [x, y] = lineEnd(avgLines(capturedOptions.value)[0]);
+			const angle = -Math.PI / 2 - Math.PI / 24;
+			expect(x).toBeCloseTo(Math.cos(angle));
+			expect(y).toBeCloseTo(Math.sin(angle));
 		});
 
-		it('adds a highlight for the B series', async () => {
+		it('adds a line for the B series', async () => {
 			const { dashboard, capturedOptions } = mountWithStub({ ...settings, mark: 'avg' });
-			const peakAt6 = mockData.map((d, i) => ({ ...d, count: i === 6 ? 10 : 0 }));
-			await feedData(dashboard, 'w1', peakAtMidnight, peakAt6);
+			await feedData(dashboard, 'w1', peakAt(0), peakAt(6));
 			await flushPromises();
 
-			const series = highlights(capturedOptions.value);
+			const series = avgLines(capturedOptions.value);
 			expect(series).toHaveLength(2);
-			expect(sectorAngles(series[1])[0]).toBeCloseTo(-width / 2);
+			const [x, y] = lineEnd(series[1]);
+			expect(x).toBeCloseTo(1);
+			expect(y).toBeCloseTo(0);
 		});
 	});
 
