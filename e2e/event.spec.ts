@@ -39,3 +39,19 @@ test('edits an event', async ({ page }) => {
 	expect((await request).postDataJSON()).toMatchObject({ '@id': 'e1', tag: ['sleep', 'dream'], duration: 28800000 });
 	await expect(page.getByText('Updated an event.')).toBeVisible();
 });
+
+test('deletes an event and undoes the deletion', async ({ page, backend }) => {
+	backend.on('DELETE', '/buckets/b1/e1', { headers: { 'X-Command-ID': 'c1' } });
+	backend.on('POST', '/journal/', {});
+	const row = page.locator('.event-row').first();
+	await row.hover();
+	await row.getByTitle('Edit').click();
+
+	const deleted = page.waitForRequest((r) => r.method() === 'DELETE');
+	await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+	await deleted;
+
+	const undo = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/journal/'));
+	await page.getByRole('button', { name: 'Undo' }).click();
+	expect((await undo).postDataJSON()).toEqual({ undo: 'c1' });
+});

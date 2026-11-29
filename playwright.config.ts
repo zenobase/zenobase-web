@@ -14,7 +14,7 @@ export default defineConfig({
 	},
 	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 	webServer: {
-		command: `vite build --outDir dist-e2e && vite preview --outDir dist-e2e --port ${port} --strictPort`,
+		command: `vite build --outDir dist-e2e && vite build --config vite.config.admin.js --outDir dist-e2e && vite preview --outDir dist-e2e --port ${port} --strictPort`,
 		url: `http://localhost:${port}`,
 		timeout: 180_000,
 		// LocalAuthClient instead of Auth0, and API calls to the app's own origin, where e2e/fixtures.ts mocks them.
