@@ -99,12 +99,11 @@ abbr {
 }
 
 .create-badge .v-badge__badge {
-	height: 9px;
-	min-width: 9px;
+	height: 10px;
+	min-width: 10px;
 	padding: 0;
-	font-size: 8px;
-	box-shadow: 0 0 0 1.5px rgb(var(--v-theme-surface));
-	inset: auto auto -2px calc(100% - 7px) !important;
+	font-size: 11px;
+	inset: auto auto -3px calc(100% - 7px) !important;
 }
 
 /* Drag & Drop on tabs */
