@@ -95,6 +95,7 @@ const running = reactive<Record<string, boolean>>({});
 
 async function runTask(taskId: string) {
 	running[taskId] = true;
+	message.value = '';
 	try {
 		const response = await api.get<Task>(`/tasks/${taskId}`);
 		const credentialsHeader = response.headers('X-Credentials');
@@ -199,7 +200,7 @@ watch(
 				<v-table>
 					<tbody>
 						<tr v-if="tasks === null">
-							<td colspan="3"><LoadingState state="loading" /></td>
+							<td colspan="3"><LoadingState :state="message ? 'failed' : 'loading'" /></td>
 						</tr>
 						<tr v-if="tasks && tasks.length === 0">
 							<td colspan="3"><em>None</em></td>
