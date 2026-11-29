@@ -59,6 +59,41 @@ describe('PolarWidget', () => {
 		expect(series[1].name).toContain('-B');
 	});
 
+	describe('average line', () => {
+		type Series = { type: string; renderItem?: (params: unknown) => { shape: { x2: number; y2: number } } };
+		const peakAt = (...indexes: number[]) => mockData.map((d, i) => ({ ...d, count: indexes.includes(i) ? 10 : 0 }));
+
+		function avgLines(options: unknown): Series[] {
+			return ((options as Record<string, unknown>).series as Series[]).filter((s) => s.type === 'custom');
+		}
+
+		function lineEnd(series: Series) {
+			const { shape } = series.renderItem!({ coordSys: { cx: 0, cy: 0, r: 1 } });
+			return [shape.x2, shape.y2];
+		}
+
+		it('is absent unless enabled', async () => {
+			const { dashboard, capturedOptions } = mountWithStub();
+			await feedData(dashboard, 'w1', peakAt(0));
+			await flushPromises();
+
+			expect(avgLines(capturedOptions.value)).toHaveLength(0);
+		});
+
+		it('points A and B lines at their means, across the wraparound', async () => {
+			const { dashboard, capturedOptions } = mountWithStub({ ...settings, mark: 'avg' });
+			await feedData(dashboard, 'w1', peakAt(23, 0), peakAt(6));
+			await flushPromises();
+
+			const [a, b] = avgLines(capturedOptions.value).map(lineEnd);
+			const between23And0 = -Math.PI / 2 - Math.PI / 24;
+			expect(a[0]).toBeCloseTo(Math.cos(between23And0));
+			expect(a[1]).toBeCloseTo(Math.sin(between23And0));
+			expect(b[0]).toBeCloseTo(1);
+			expect(b[1]).toBeCloseTo(0);
+		});
+	});
+
 	it('shows "None" for empty data', async () => {
 		const { wrapper, dashboard } = mountWithStub();
 		await feedData(dashboard, 'w1', []);

@@ -46,6 +46,7 @@ const chartOptions = ref<Record<string, unknown> | null>(null);
 const chartHeight = ref<number | undefined>();
 
 /**
+ * Circular mean of the counts, as an angle clockwise from category 0.
  * Based on https://stackoverflow.com/a/18070247/1144085
  */
 function circularAvg(data: PolarEntry[]): number {
@@ -56,11 +57,27 @@ function circularAvg(data: PolarEntry[]): number {
 		x += time.count * Math.sin(f * i);
 		y += time.count * Math.cos(f * i);
 	});
-	let z = Math.atan2(x, y);
-	if (z < 0) {
-		z += 2 * Math.PI;
-	}
-	return (Math.round((z / f) * 2) / 2) % data.length;
+	return Math.atan2(x, y);
+}
+
+/**
+ * Radial line at the circular mean (markArea doesn't support polar axes). The mean stays out of
+ * the series data, which would otherwise stretch the radius axis.
+ */
+function avgLine(data: PolarEntry[], color: string): Record<string, unknown> {
+	// Category 0 is centred at 12 o'clock (see startAngle).
+	const angle = circularAvg(data) - Math.PI / 2;
+	return {
+		type: 'custom',
+		coordinateSystem: 'polar',
+		data: [0],
+		silent: true,
+		z: 3,
+		renderItem: (params: { coordSys: { cx: number; cy: number; r: number } }) => {
+			const { cx, cy, r } = params.coordSys;
+			return { type: 'line', shape: { x1: cx, y1: cy, x2: cx + r * Math.cos(angle), y2: cy + r * Math.sin(angle) }, style: { stroke: color, lineWidth: 2 } };
+		},
+	};
 }
 
 function filterByValue(value: string, negated?: boolean) {
@@ -135,21 +152,9 @@ function draw() {
 		});
 	}
 
-	const markAreaData: Record<string, unknown>[][] = [];
-
-	if (props.settings.mark === 'avg' && times.value?.length) {
-		const avg = circularAvg(times.value);
-		const from = avg - 0.5;
-		const to = avg + 0.5;
-		markAreaData.push([{ xAxis: from }, { xAxis: to }]);
-		if (from < 0) {
-			markAreaData.push([{ xAxis: times.value.length - 0.5 }, { xAxis: times.value.length }]);
-		}
-	}
-
-	if (timesB.value?.length && props.settings.mark === 'avg') {
-		const avgB = circularAvg(timesB.value);
-		markAreaData.push([{ xAxis: avgB - 0.5 }, { xAxis: avgB + 0.5 }]);
+	if (props.settings.mark === 'avg') {
+		if (times.value?.length) allSeries.push(avgLine(times.value, `rgb(${BRAND_BLUE_RGB})`));
+		if (timesB.value?.length) allSeries.push(avgLine(timesB.value, 'rgb(204, 102, 0)'));
 	}
 
 	const size = props.settings.placement === 'top' ? 150 : 350;
