@@ -1,17 +1,15 @@
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { Constraint } from '../../../utils/constraint';
+import { spyDownload } from '../../__tests__/download';
 import HistogramWidget from '../HistogramWidget.vue';
-import { createEChartsStub, feedData, mountWidget } from './helpers';
+import { feedData, mountChartWidget } from './helpers';
 
 describe('HistogramWidget', () => {
 	const settings = { id: 'w1', field: 'duration', interval: 60 };
 
 	function mountWithStub(settingsOverride?: Record<string, unknown>) {
-		const { Stub, capturedOptions } = createEChartsStub();
-		const result = mountWidget(HistogramWidget, settingsOverride ?? settings, {
-			stubs: { EChartsChart: Stub },
-		});
-		return { ...result, capturedOptions };
+		return mountChartWidget(HistogramWidget, settingsOverride ?? settings);
 	}
 
 	it('shows loading state initially', () => {
@@ -76,5 +74,25 @@ describe('HistogramWidget', () => {
 		await flushPromises();
 
 		expect(capturedOptions.value).toMatchSnapshot();
+	});
+
+	const miles = (from: number, to: number, count: number) => ({ from: { '@value': from, unit: 'mi' }, to: { '@value': to, unit: 'mi' }, count });
+
+	it('merges A and B bins in order for the chart, filters and download', async () => {
+		const { wrapper, dashboard, capturedOptions, handlers } = mountWithStub({ id: 'w1', field: 'distance', interval: 5, label: 'Run distance' });
+		dashboard.constraintsB.value = [new Constraint('tag', 'x')];
+		await feedData(dashboard, 'w1', [miles(5, 10, 1)], [miles(0, 5, 2), miles(5, 10, 4)]);
+
+		const yAxis = (capturedOptions.value as Record<string, unknown>).yAxis as { data: string[] };
+		expect(yAxis.data).toEqual(['0 mi..5 mi', '5 mi..10 mi']);
+		handlers['click']!({ dataIndex: 0 });
+		expect(dashboard.addConstraint).toHaveBeenCalledWith('distance', '[0 mi..5 mi)', true);
+
+		const download = spyDownload();
+
+		await wrapper.find('button[title="Download"]').trigger('click');
+
+		expect(await download.text()).toBe('distance,count,count-B\n[0 mi..5 mi),0,2\n[5 mi..10 mi),1,4');
+		expect(download.link().download).toBe('Run_distance.csv');
 	});
 });

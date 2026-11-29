@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { Constraint } from '../../../utils/constraint';
 import PolarWidget from '../PolarWidget.vue';
-import { createEChartsStub, feedData, mountWidget } from './helpers';
+import { feedData, mountChartWidget } from './helpers';
 
 describe('PolarWidget', () => {
 	const settings = { id: 'w1', value_field: 'duration', interval: 'hour_of_day' };
@@ -14,11 +14,7 @@ describe('PolarWidget', () => {
 	}));
 
 	function mountWithStub(settingsOverride?: Record<string, unknown>) {
-		const { Stub, capturedOptions } = createEChartsStub();
-		const result = mountWidget(PolarWidget, settingsOverride ?? settings, {
-			stubs: { EChartsChart: Stub },
-		});
-		return { ...result, capturedOptions };
+		return mountChartWidget(PolarWidget, settingsOverride ?? settings);
 	}
 
 	it('shows loading state initially', () => {
@@ -107,5 +103,18 @@ describe('PolarWidget', () => {
 		await flushPromises();
 
 		expect(capturedOptions.value).toMatchSnapshot();
+	});
+
+	it.each([
+		[0, '3'],
+		[1, '5'],
+	])('filters by the clicked interval of series %d', async (seriesIndex, value) => {
+		const { dashboard, handlers } = mountWithStub();
+		dashboard.constraintsB.value = [new Constraint('tag', 'x')];
+		await feedData(dashboard, 'w1', mockData, mockData.slice(2));
+
+		handlers['click']!({ seriesIndex, dataIndex: 3 });
+
+		expect(dashboard.addConstraint).toHaveBeenCalledWith('timestamp.hour_of_day', value, true, undefined);
 	});
 });
