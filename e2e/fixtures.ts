@@ -13,12 +13,14 @@ interface Reply {
 type Handler = Reply | ((request: Request, url: URL) => Reply);
 
 // Files served by `vite preview`; every other same-origin path is an API call and must be mocked.
-const STATIC_PATH = /^\/($|index\.html$|favicon\.ico$|assets\/|img\/|dashboard\/)/;
+const STATIC_PATH = /^\/($|index\.html$|admin\/|favicon\.ico$|assets\/|img\/|dashboard\/)/;
 
 /** In-memory stand-in for the backend. Handlers registered later win, so specs can override the defaults. */
 export class MockBackend {
 	private handlers: Array<{ method: string; path: string | RegExp; handler: Handler }> = [];
 	readonly unmocked: string[] = [];
+	/** Console errors a spec expects, such as the browser logging a mocked 401. */
+	readonly expectedErrors: RegExp[] = [];
 
 	on(method: string, path: string | RegExp, handler: Handler): void {
 		this.handlers.unshift({ method, path, handler });
@@ -87,7 +89,10 @@ export const test = base.extend<{ loggedIn: boolean; backend: MockBackend }>({
 			await use(backend);
 
 			expect(backend.unmocked, 'requests without a mock').toEqual([]);
-			expect(errors, 'console errors').toEqual([]);
+			expect(
+				errors.filter((e) => !backend.expectedErrors.some((re) => re.test(e))),
+				'console errors',
+			).toEqual([]);
 		},
 		{ auto: true },
 	],
