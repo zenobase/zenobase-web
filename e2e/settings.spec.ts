@@ -1,4 +1,4 @@
-import { expect, test, user } from './fixtures';
+import { expect, sentBody, test, user } from './fixtures';
 
 test('updates the email address', async ({ page, backend }) => {
 	const id = user['@id'];
@@ -14,8 +14,6 @@ test('updates the email address', async ({ page, backend }) => {
 	await expect(email).toHaveValue(user.email);
 
 	await email.fill('alice@example.org');
-	const request = page.waitForRequest((r) => r.method() === 'POST');
-	await page.getByRole('button', { name: 'Save' }).click();
-	expect((await request).postDataJSON()).toEqual({ email: 'alice@example.org' });
+	expect(await sentBody(page, 'POST', () => page.getByRole('button', { name: 'Save' }).click())).toEqual({ email: 'alice@example.org' });
 	await expect(page.getByText('Email updated.')).toBeVisible();
 });

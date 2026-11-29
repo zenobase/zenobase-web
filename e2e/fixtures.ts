@@ -1,4 +1,4 @@
-import { test as base, expect, type Request, type Route } from '@playwright/test';
+import { test as base, expect, type Page, type Request, type Route } from '@playwright/test';
 import bucket from './fixtures/bucket.json' with { type: 'json' };
 import buckets from './fixtures/buckets.json' with { type: 'json' };
 import searchResults from './fixtures/search.json' with { type: 'json' };
@@ -97,5 +97,12 @@ export const test = base.extend<{ loggedIn: boolean; backend: MockBackend }>({
 		{ auto: true },
 	],
 });
+
+/** Runs `action` and returns the JSON body of the first `method` request it sends. */
+export async function sentBody(page: Page, method: string, action: () => Promise<unknown>) {
+	const request = page.waitForRequest((r) => r.method() === method);
+	await action();
+	return (await request).postDataJSON();
+}
 
 export { expect, user };

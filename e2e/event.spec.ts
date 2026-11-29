@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, sentBody, test } from './fixtures';
 
 test.beforeEach(async ({ page, backend }) => {
 	backend.on('GET', '/buckets/b1/schema', { body: { properties: {} } });
@@ -17,41 +17,35 @@ async function addTag(page: Page, tag: string) {
 	await dialog.getByRole('button', { name: 'Add' }).click();
 }
 
-test('creates an event', async ({ page }) => {
-	await page.getByTitle('Create Event...').click();
-	await addTag(page, 'dream');
-
-	const request = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/buckets/b1/'));
-	await page.getByRole('dialog').getByRole('button', { name: 'Create' }).click();
-	expect((await request).postDataJSON()).toEqual({ tag: 'dream', timestamp: expect.any(String) });
-	await expect(page.getByRole('dialog')).toBeHidden();
-});
-
-test('edits an event', async ({ page }) => {
+async function editFirstEvent(page: Page) {
 	const row = page.locator('.event-row').first();
 	await row.hover();
 	await row.getByTitle('Edit').click();
 	await expect(page.getByRole('dialog')).toContainText('Update Event');
+}
+
+test('creates an event', async ({ page }) => {
+	await page.getByTitle('Create Event...').click();
 	await addTag(page, 'dream');
 
-	const request = page.waitForRequest((r) => r.method() === 'PUT');
-	await page.getByRole('dialog').getByRole('button', { name: 'Update' }).click();
-	expect((await request).postDataJSON()).toMatchObject({ '@id': 'e1', tag: ['sleep', 'dream'], duration: 28800000 });
+	const create = page.getByRole('dialog').getByRole('button', { name: 'Create' });
+	expect(await sentBody(page, 'POST', () => create.click())).toEqual({ tag: 'dream', timestamp: expect.any(String) });
+	await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('edits an event', async ({ page }) => {
+	await editFirstEvent(page);
+	await addTag(page, 'dream');
+
+	const update = page.getByRole('dialog').getByRole('button', { name: 'Update' });
+	expect(await sentBody(page, 'PUT', () => update.click())).toMatchObject({ '@id': 'e1', tag: ['sleep', 'dream'], duration: 28800000 });
 	await expect(page.getByText('Updated an event.')).toBeVisible();
 });
 
 test('deletes an event and undoes the deletion', async ({ page, backend }) => {
 	backend.on('DELETE', '/buckets/b1/e1', { headers: { 'X-Command-ID': 'c1' } });
 	backend.on('POST', '/journal/', {});
-	const row = page.locator('.event-row').first();
-	await row.hover();
-	await row.getByTitle('Edit').click();
-
-	const deleted = page.waitForRequest((r) => r.method() === 'DELETE');
-	await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
-	await deleted;
-
-	const undo = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/journal/'));
-	await page.getByRole('button', { name: 'Undo' }).click();
-	expect((await undo).postDataJSON()).toEqual({ undo: 'c1' });
+	await editFirstEvent(page);
+	await sentBody(page, 'DELETE', () => page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click());
+	expect(await sentBody(page, 'POST', () => page.getByRole('button', { name: 'Undo' }).click())).toEqual({ undo: 'c1' });
 });

@@ -1,4 +1,4 @@
-import { expect, test, user } from './fixtures';
+import { expect, sentBody, test, user } from './fixtures';
 
 test('lists and undoes journal commands, and lists users', async ({ page, backend }) => {
 	backend.on('GET', '/status', { body: { nodes: 1, health: 'GREEN' } });
@@ -13,9 +13,8 @@ test('lists and undoes journal commands, and lists users', async ({ page, backen
 
 	await row.hover();
 	await row.getByTitle('Undo').click();
-	const request = page.waitForRequest((r) => r.method() === 'POST');
-	await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click();
-	expect((await request).postDataJSON()).toEqual({ undo: 'c1' });
+	const confirm = page.getByRole('dialog').getByRole('button', { name: 'Confirm' });
+	expect(await sentBody(page, 'POST', () => confirm.click())).toEqual({ undo: 'c1' });
 
 	await page.getByRole('navigation').getByRole('listitem').filter({ hasText: 'Users' }).click();
 	await expect(page.getByRole('row').filter({ hasText: user.email })).toContainText(user.name);

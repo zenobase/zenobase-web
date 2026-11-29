@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, sentBody, test } from './fixtures';
 import bucket from './fixtures/bucket.json' with { type: 'json' };
 
 test('creates a bucket from the navigation drawer', async ({ page, backend }) => {
@@ -13,9 +13,7 @@ test('creates a bucket from the navigation drawer', async ({ page, backend }) =>
 	const dialog = page.getByRole('dialog');
 	await dialog.getByRole('textbox', { name: 'Label' }).fill('Mood');
 
-	const request = page.waitForRequest((r) => r.method() === 'POST');
-	await dialog.getByRole('button', { name: 'Create' }).click();
-	expect((await request).postDataJSON()).toEqual({ label: 'Mood', widgets: [] });
+	expect(await sentBody(page, 'POST', () => dialog.getByRole('button', { name: 'Create' }).click())).toEqual({ label: 'Mood', widgets: [] });
 	await expect(page).toHaveURL(/#\/buckets\/b3\/$/);
 	await expect(page.locator('#page-toolbar')).toContainText('Mood');
 });
