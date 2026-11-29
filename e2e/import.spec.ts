@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, sentBody, test } from './fixtures';
 
 test('imports a CSV file', async ({ page, backend }) => {
 	backend.on('POST', '/buckets/b1/', { headers: { 'X-Command-ID': 'c1' } });
@@ -14,9 +14,7 @@ test('imports a CSV file', async ({ page, backend }) => {
 	});
 	await expect(dialog).toContainText('1 of 2');
 
-	const request = page.waitForRequest((r) => r.method() === 'POST');
-	await dialog.getByRole('button', { name: 'Import' }).click();
-	expect((await request).postDataJSON()).toEqual({
+	expect(await sentBody(page, 'POST', () => dialog.getByRole('button', { name: 'Import' }).click())).toEqual({
 		events: [
 			{ timestamp: '2026-11-25T07:00:00.000-08:00', tag: 'sleep' },
 			{ timestamp: '2026-11-26T07:00:00.000-08:00', tag: 'nap' },

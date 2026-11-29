@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, sentBody, test } from './fixtures';
 
 for (const [path, heading] of [
 	['/#/terms', 'Terms of Service'],
@@ -20,9 +20,7 @@ test('shows the not-found page for unknown routes', async ({ page }) => {
 
 test('stores credentials from an OAuth callback', async ({ page, backend }) => {
 	backend.on('POST', '/credentials/c1', {});
-	const request = page.waitForRequest((r) => r.method() === 'POST');
-	await page.goto('/#/credentials/c1?code=abc&state=xyz');
-	expect((await request).postDataJSON()).toEqual({ credentials: { code: 'abc', state: 'xyz' } });
+	expect(await sentBody(page, 'POST', () => page.goto('/#/credentials/c1?code=abc&state=xyz'))).toEqual({ credentials: { code: 'abc', state: 'xyz' } });
 	await expect(page.getByText('Updated credentials.')).toBeVisible();
 	await expect(page).toHaveURL(/#\/$/);
 });
