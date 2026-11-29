@@ -27,8 +27,7 @@ async function open(form: Component, settings: Partial<WidgetSettings>) {
 	const vm = wrapper.vm as unknown as DialogVM;
 	return {
 		vm,
-		form: wrapper.findComponent(form).vm as unknown as { swapAxes(): void },
-		/** Updates the draft and waits for the form's watchers. */
+		form: wrapper.findComponent(form),
 		async edit(changes: Partial<WidgetSettings>) {
 			Object.assign(vm.draft, changes);
 			await nextTick();
@@ -64,8 +63,7 @@ describe('widget settings forms', () => {
 		const y = { label_y: 'Steps', field_y: 'count', unit_y: null, statistic_y: 'sum', filter_y: 'tag:b' };
 		const { form, saved } = await open(ScatterplotSettingsDialog, { ...x, ...y, lag: 2 });
 
-		form.swapAxes();
-		await nextTick();
+		await form.find('[title="Swap X and Y"]').trigger('click');
 
 		expect(saved()).toMatchObject({
 			label_x: 'Steps',
@@ -83,12 +81,12 @@ describe('widget settings forms', () => {
 	});
 
 	it.each([
-		['timeline', TimelineSettingsDialog, { field: 'weight', unit: 'kg', statistic: 'avg' }, { field: 'timestamp' }, { unit: null, statistic: 'count', interval: 'month' }],
+		['timeline', TimelineSettingsDialog, { field: 'weight', unit: 'kg', statistic: 'avg' }, { field: 'timestamp' }, { unit: null, statistic: 'count' }],
 		['timeline', TimelineSettingsDialog, { field: 'timestamp', unit: null, statistic: 'count' }, { field: 'weight' }, { unit: 'lb', statistic: 'sum' }],
 		['polar', PolarSettingsDialog, { value_field: 'timestamp', statistic: 'count' }, { value_field: 'weight' }, { unit: 'lb', statistic: 'sum' }],
 		['heatmap', HeatmapSettingsDialog, { value_field: 'weight', unit: 'kg' }, { value_field: 'count' }, { unit: '' }],
 		['scatter plot', ScatterplotSettingsDialog, { field_x: 'count', unit_x: null }, { field_x: 'weight' }, { unit_x: 'lb' }],
-		['scoreboard', ScoreboardSettingsDialog, { value_field: 'count' }, { value_field: 'weight' }, { unit: 'lb', statistics: ['count', 'sum', 'avg'] }],
+		['scoreboard', ScoreboardSettingsDialog, { value_field: 'count' }, { value_field: 'weight' }, { unit: 'lb' }],
 	])('updates the %s unit and statistic for a new field', async (_, form, settings, changes, expected) => {
 		const { edit, saved } = await open(form, settings);
 

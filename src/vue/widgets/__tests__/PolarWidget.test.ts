@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { Constraint } from '../../../utils/constraint';
 import PolarWidget from '../PolarWidget.vue';
-import { createEChartsStub, feedData, mountWidget } from './helpers';
+import { feedData, mountChartWidget } from './helpers';
 
 describe('PolarWidget', () => {
 	const settings = { id: 'w1', value_field: 'duration', interval: 'hour_of_day' };
@@ -14,11 +14,7 @@ describe('PolarWidget', () => {
 	}));
 
 	function mountWithStub(settingsOverride?: Record<string, unknown>) {
-		const { Stub, ...stub } = createEChartsStub();
-		const result = mountWidget(PolarWidget, settingsOverride ?? settings, {
-			stubs: { EChartsChart: Stub },
-		});
-		return { ...result, ...stub };
+		return mountChartWidget(PolarWidget, settingsOverride ?? settings);
 	}
 
 	it('shows loading state initially', () => {

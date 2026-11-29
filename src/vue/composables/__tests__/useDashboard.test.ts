@@ -247,10 +247,10 @@ describe('useDashboard', () => {
 			parent.addConstraintB('tag', 'hike', true);
 
 			expect(parent.constraintsB.value.map((c) => c.toString())).toEqual(['distance$unit:km', 'tag:hike']);
-			expect(parent.getConstraintsB('tag')).toHaveLength(1);
 			expect(locationChanges.at(-1)).toEqual({ q: ['tag:run'], r: ['distance$unit:km', 'tag:hike'] });
 
 			const [unit, tag] = parent.constraintsB.value;
+			expect(parent.getConstraintsB('tag')).toEqual([tag]);
 			parent.invertConstraintB(tag);
 			parent.removeConstraintB(unit);
 
@@ -258,23 +258,17 @@ describe('useDashboard', () => {
 			expect(parent.constraints.value.map((c) => c.toString())).toEqual(['tag:run']);
 		});
 
-		it('swaps A and B', () => {
+		it.each([
+			['swaps A and B', 'walk', { q: ['tag:walk'], r: ['tag:run'] }],
+			['starts a comparison from A when there is no B', null, { q: ['tag:run'], r: ['tag:run'] }],
+		])('%s', (_, b, expected) => {
 			const { parent, locationChanges } = setup();
 			parent.addConstraint('tag', 'run');
-			parent.addConstraintB('tag', 'walk');
+			if (b) parent.addConstraintB('tag', b);
 
 			parent.swapAB();
 
-			expect(locationChanges.at(-1)).toEqual({ q: ['tag:walk'], r: ['tag:run'] });
-		});
-
-		it('starts a comparison from A when there is no B', () => {
-			const { parent, locationChanges } = setup();
-			parent.addConstraint('tag', 'run');
-
-			parent.swapAB();
-
-			expect(locationChanges.at(-1)).toEqual({ q: ['tag:run'], r: ['tag:run'] });
+			expect(locationChanges.at(-1)).toEqual(expected);
 		});
 	});
 });

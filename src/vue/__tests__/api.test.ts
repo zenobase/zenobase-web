@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import api, { ApiError } from '../api';
+import { spyDownload } from './download';
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -174,12 +175,7 @@ describe('401 handling', () => {
 
 describe('download', () => {
 	it('saves the response body under the given filename', async () => {
-		vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:1');
-		const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-		const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-			expect(this.download).toBe('b1.csv');
-			expect(this.href).toBe('blob:1');
-		});
+		const download = spyDownload();
 		api.setTokenProvider(cachingProvider('fresh'));
 		let calls = 0;
 		fetchMock.mockImplementation(async () => (calls++ === 0 ? new Response('', { status: 401 }) : new Response('a,b')));
@@ -188,8 +184,10 @@ describe('download', () => {
 
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 		expect(authHeader(1)).toBe('Bearer fresh');
-		expect(click).toHaveBeenCalledOnce();
-		expect(revokeObjectURL).toHaveBeenCalledWith('blob:1');
+		expect(download.click).toHaveBeenCalledOnce();
+		expect(await download.text()).toBe('a,b');
+		expect(download.link()).toMatchObject({ download: 'b1.csv', href: 'blob:1' });
+		expect(download.revokeObjectURL).toHaveBeenCalledWith('blob:1');
 	});
 
 	it('throws an ApiError instead of saving an error page', async () => {

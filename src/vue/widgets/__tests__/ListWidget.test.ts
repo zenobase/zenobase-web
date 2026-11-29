@@ -1,6 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
-import type { Constraint } from '../../../utils/constraint';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ListWidget from '../ListWidget.vue';
 import { mountWidget } from './helpers';
 
@@ -117,56 +116,46 @@ describe('ListWidget', () => {
 	});
 
 	describe('search', () => {
-		interface ListVM {
-			filterValue: string;
-			FILTER_FIELDS: Array<{ id: string }>;
-			selectField(field: { id: string }): void;
-			applyFilter(): void;
-		}
+		beforeEach(() => {
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		});
+
+		afterEach(() => {
+			vi.useRealTimers();
+		});
 
 		async function search(fieldId: string, value: string) {
 			const { wrapper, dashboard } = mountWidget(ListWidget, settings);
 			await feedListData(dashboard, [], 0);
-			const vm = wrapper.vm as unknown as ListVM;
+			const vm = wrapper.vm as unknown as { FILTER_FIELDS: Array<{ id: string }>; selectField(field: { id: string }): void };
 			vm.selectField(vm.FILTER_FIELDS.find((f) => f.id === fieldId)!);
-			vm.filterValue = value;
-			return { vm, dashboard };
+			const input = wrapper.find<HTMLInputElement>('input.list-search-input');
+			await input.setValue(value);
+			return { wrapper, dashboard, input };
 		}
 
-		it('splits text fields into words and quoted phrases', async () => {
-			const { vm, dashboard } = await search('note', 'trail "long run"  hills');
+		it.each([
+			['note', 'trail "long run"  hills', ['note:trail', 'note:"long run"', 'note:hills']],
+			['tag', 'long run', ['tag:long run']],
+		])('filters the dashboard by %s from the search box', async (field, value, expected) => {
+			const { wrapper, dashboard, input } = await search(field, value);
 
-			vm.applyFilter();
+			await wrapper.find('form').trigger('submit');
 
-			const [[constraints]] = (dashboard.addConstraints as ReturnType<typeof vi.fn>).mock.calls as [[Constraint[]]];
-			expect(constraints.map((c) => c.toString())).toEqual(['note:trail', 'note:"long run"', 'note:hills']);
-			expect(vm.filterValue).toBe('');
-		});
-
-		it('keeps a tag as one value', async () => {
-			const { vm, dashboard } = await search('tag', 'long run');
-
-			vm.applyFilter();
-
-			expect((dashboard.addConstraints as ReturnType<typeof vi.fn>).mock.calls[0][0].map(String)).toEqual(['tag:long run']);
+			expect(vi.mocked(dashboard.addConstraints).mock.calls[0][0].map(String)).toEqual(expected);
+			expect(input.element.value).toBe('');
 		});
 
 		it('searches the list as you type, after a pause', async () => {
-			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-			try {
-				const { dashboard } = await search('tag', 'ru');
-				const searchMock = dashboard.search as ReturnType<typeof vi.fn>;
-				searchMock.mockClear();
-				await flushPromises();
-				vi.advanceTimersByTime(299);
-				expect(searchMock).not.toHaveBeenCalled();
+			const { dashboard } = await search('tag', 'ru');
+			const searchMock = vi.mocked(dashboard.search);
+			searchMock.mockClear();
+			vi.advanceTimersByTime(299);
+			expect(searchMock).not.toHaveBeenCalled();
 
-				vi.advanceTimersByTime(1);
+			vi.advanceTimersByTime(1);
 
-				expect(searchMock).toHaveBeenCalledWith([expect.objectContaining({ filter: 'tag:ru', offset: 0 })]);
-			} finally {
-				vi.useRealTimers();
-			}
+			expect(searchMock).toHaveBeenCalledWith([expect.objectContaining({ filter: 'tag:ru', offset: 0 })]);
 		});
 	});
 });

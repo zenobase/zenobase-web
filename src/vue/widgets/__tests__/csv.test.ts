@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { spyDownload } from '../../__tests__/download';
 import { downloadCsv, toFilename, unwrapValue } from '../csv';
 
 describe('unwrapValue', () => {
@@ -27,13 +28,7 @@ describe('toFilename', () => {
 
 describe('downloadCsv', () => {
 	it('downloads the rows as a CSV file', async () => {
-		let blob: Blob | undefined;
-		vi.spyOn(URL, 'createObjectURL').mockImplementation((b) => {
-			blob = b as Blob;
-			return 'blob:1';
-		});
-		const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-		const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+		const download = spyDownload();
 
 		downloadCsv(
 			[
@@ -43,9 +38,9 @@ describe('downloadCsv', () => {
 			'steps.csv',
 		);
 
-		expect(await blob?.text()).toBe('date,count\n2026-01-01,3');
-		expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('steps.csv');
-		expect(revoke).toHaveBeenCalledWith('blob:1');
+		expect(await download.text()).toBe('date,count\n2026-01-01,3');
+		expect(download.link().download).toBe('steps.csv');
+		expect(download.revokeObjectURL).toHaveBeenCalledWith('blob:1');
 		expect(document.querySelector('a')).toBeNull();
 	});
 });

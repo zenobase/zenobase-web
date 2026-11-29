@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Constraint } from '../../../utils/constraint';
 import TimelineWidget from '../TimelineWidget.vue';
-import { createEChartsStub, feedData, mountWidget } from './helpers';
+import { feedData, mountChartWidget } from './helpers';
 
 describe('TimelineWidget', () => {
 	const settings = { id: 'w1', field: 'duration', interval: 'month' };
@@ -14,11 +14,7 @@ describe('TimelineWidget', () => {
 	];
 
 	function mountWithStub(settingsOverride?: Record<string, unknown>) {
-		const { Stub, ...stub } = createEChartsStub();
-		const result = mountWidget(TimelineWidget, settingsOverride ?? settings, {
-			stubs: { EChartsChart: Stub },
-		});
-		return { ...result, ...stub };
+		return mountChartWidget(TimelineWidget, settingsOverride ?? settings);
 	}
 
 	it('shows loading state initially', () => {

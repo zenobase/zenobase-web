@@ -97,3 +97,9 @@ export function createEChartsStub(): {
 	});
 	return { Stub, capturedOptions, allCapturedOptions, handlers, instance };
 }
+
+/** Mounts a chart widget with the ECharts stub, returning the stub's captured options and handlers too. */
+export function mountChartWidget(component: Component, settings: Record<string, unknown>) {
+	const { Stub, ...stub } = createEChartsStub();
+	return { ...mountWidget(component, settings, { stubs: { EChartsChart: Stub } }), ...stub };
+}
