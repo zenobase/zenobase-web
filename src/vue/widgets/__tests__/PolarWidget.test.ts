@@ -80,28 +80,17 @@ describe('PolarWidget', () => {
 			expect(avgLines(capturedOptions.value)).toHaveLength(0);
 		});
 
-		it('points between categories across the wraparound', async () => {
+		it('points A and B lines at their means, across the wraparound', async () => {
 			const { dashboard, capturedOptions } = mountWithStub({ ...settings, mark: 'avg' });
-			await feedData(dashboard, 'w1', peakAt(23, 0));
+			await feedData(dashboard, 'w1', peakAt(23, 0), peakAt(6));
 			await flushPromises();
 
-			// Halfway between 23h and 0h, i.e. just left of 12 o'clock.
-			const [x, y] = lineEnd(avgLines(capturedOptions.value)[0]);
-			const angle = -Math.PI / 2 - Math.PI / 24;
-			expect(x).toBeCloseTo(Math.cos(angle));
-			expect(y).toBeCloseTo(Math.sin(angle));
-		});
-
-		it('adds a line for the B series', async () => {
-			const { dashboard, capturedOptions } = mountWithStub({ ...settings, mark: 'avg' });
-			await feedData(dashboard, 'w1', peakAt(0), peakAt(6));
-			await flushPromises();
-
-			const series = avgLines(capturedOptions.value);
-			expect(series).toHaveLength(2);
-			const [x, y] = lineEnd(series[1]);
-			expect(x).toBeCloseTo(1);
-			expect(y).toBeCloseTo(0);
+			const [a, b] = avgLines(capturedOptions.value).map(lineEnd);
+			const between23And0 = -Math.PI / 2 - Math.PI / 24;
+			expect(a[0]).toBeCloseTo(Math.cos(between23And0));
+			expect(a[1]).toBeCloseTo(Math.sin(between23And0));
+			expect(b[0]).toBeCloseTo(1);
+			expect(b[1]).toBeCloseTo(0);
 		});
 	});
 

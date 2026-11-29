@@ -46,7 +46,7 @@ const chartOptions = ref<Record<string, unknown> | null>(null);
 const chartHeight = ref<number | undefined>();
 
 /**
- * Circular mean of the counts, in (fractional) category units within [0, data.length).
+ * Circular mean of the counts, as an angle clockwise from category 0.
  * Based on https://stackoverflow.com/a/18070247/1144085
  */
 function circularAvg(data: PolarEntry[]): number {
@@ -57,21 +57,16 @@ function circularAvg(data: PolarEntry[]): number {
 		x += time.count * Math.sin(f * i);
 		y += time.count * Math.cos(f * i);
 	});
-	let z = Math.atan2(x, y);
-	if (z < 0) {
-		z += 2 * Math.PI;
-	}
-	return z / f;
+	return Math.atan2(x, y);
 }
 
 /**
- * Radial line from the centre at the circular mean, drawn as a custom series because markArea
- * doesn't support polar axes. The mean stays out of the series data, which would otherwise
- * stretch the radius axis.
+ * Radial line at the circular mean (markArea doesn't support polar axes). The mean stays out of
+ * the series data, which would otherwise stretch the radius axis.
  */
 function avgLine(data: PolarEntry[], color: string): Record<string, unknown> {
-	// Category 0 is centred at 12 o'clock (see startAngle), and angles run clockwise.
-	const angle = -Math.PI / 2 + (circularAvg(data) * 2 * Math.PI) / data.length;
+	// Category 0 is centred at 12 o'clock (see startAngle).
+	const angle = circularAvg(data) - Math.PI / 2;
 	return {
 		type: 'custom',
 		coordinateSystem: 'polar',
