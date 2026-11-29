@@ -358,7 +358,7 @@ watch(
 						<v-menu>
 							<template v-slot:activator="{ props }">
 								<v-btn icon size="x-small" variant="text" v-bind="props" title="Create...">
-									<v-badge icon="mdi-plus" color="surface" location="bottom end" class="create-badge">
+									<v-badge icon="mdi-plus-thick" color="surface" location="bottom end" class="create-badge">
 										<v-icon icon="mdi-view-dashboard" />
 									</v-badge>
 								</v-btn>
