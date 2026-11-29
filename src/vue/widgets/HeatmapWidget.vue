@@ -8,14 +8,9 @@ import { type DashboardApi, dashboardKey } from '../composables/useDashboard';
 import { GOOGLE_MAPS_MAP_ID, loadGoogleMaps } from '../composables/useGoogleMaps';
 import { useWidgetData } from '../composables/useWidgetData';
 import { BRAND_ORANGE_RGB } from '../plugins/vuetify';
+import { toNumber } from './csv';
 
 let maps: typeof google.maps;
-
-function fieldToNumber(value: unknown): number {
-	if (typeof value === 'number') return value;
-	if (typeof value === 'object' && value !== null && '@value' in value) return (value as { '@value': number })['@value'];
-	return Number(value);
-}
 
 const props = defineProps<{
 	settings: {
@@ -121,13 +116,13 @@ function addPoints(points: HeatmapPoint[], pointsB: HeatmapPoint[]) {
 
 	const data: Array<{ position: number[]; weight: number }> = [];
 	points.forEach((point) => {
-		const weight = props.settings.value_field && points.length > 1 ? fieldToNumber(point.sum) : point.count;
+		const weight = props.settings.value_field && points.length > 1 ? toNumber(point.sum) : point.count;
 		data.push({ position: [point.lon, point.lat], weight });
 	});
 
 	const dataB: Array<{ position: number[]; weight: number }> = [];
 	pointsB.forEach((point) => {
-		const weight = props.settings.value_field && pointsB.length > 1 ? fieldToNumber(point.sum) : point.count;
+		const weight = props.settings.value_field && pointsB.length > 1 ? toNumber(point.sum) : point.count;
 		dataB.push({ position: [point.lon, point.lat], weight });
 	});
 

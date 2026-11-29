@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { spyDownload } from '../../__tests__/download';
-import { downloadCsv, toFilename, unwrapValue } from '../csv';
+import { downloadCsv, toFilename, toNumber, unwrapValue } from '../csv';
 
 describe('unwrapValue', () => {
 	it.each([
@@ -13,6 +13,20 @@ describe('unwrapValue', () => {
 		[null, { value: '', unit: '' }],
 	])('unwraps %j', (input, expected) => {
 		expect(unwrapValue(input)).toEqual(expected);
+	});
+});
+
+describe('toNumber', () => {
+	it.each([
+		[42, 42],
+		[{ '@value': 70.5, unit: 'kg' }, 70.5],
+		[{ '@value': '3' }, 3],
+		['12.5', 12.5],
+		[null, 0],
+		[undefined, Number.NaN],
+		['abc', Number.NaN],
+	])('converts %j', (input, expected) => {
+		expect(toNumber(input)).toBe(expected);
 	});
 });
 
