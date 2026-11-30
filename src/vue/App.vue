@@ -379,7 +379,7 @@ watch(
 					:key="b['@id']"
 					:to="`/buckets/${b['@id']}/`"
 					:class="{ 'bucket-archived': b.archived }"
-					:prepend-icon="b.aliases?.length ? 'mdi-view-grid' : 'mdi-view-grid-outline'"
+					:prepend-icon="b.aliases?.length ? 'mdi-view-grid-outline' : 'mdi-view-grid'"
 				>
 					<v-list-item-title class="font-weight-bold">{{ b.label }}</v-list-item-title>
 					<template v-slot:append>
