@@ -1,7 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { Constraint } from '../../../utils/constraint';
-import { spyDownload } from '../../__tests__/download';
 import ScatterPlotWidget from '../ScatterPlotWidget.vue';
 import { feedData, mountChartWidget } from './helpers';
 
@@ -86,18 +85,5 @@ describe('ScatterPlotWidget', () => {
 		await flushPromises();
 
 		expect(allCapturedOptions[0]).toMatchSnapshot();
-	});
-
-	it('charts and downloads a count axis without a field', async () => {
-		const { wrapper, dashboard, capturedOptions } = mountWithStub({ id: 'w1', field_y: 'rating', statistic_y: 'avg', unit_y: 'pts' });
-		dashboard.constraintsB.value = [new Constraint('tag', 'x')];
-		await feedData(dashboard, 'w1', mockData.slice(0, 1), mockData.slice(1, 2));
-		await flushPromises();
-		expect((capturedOptions.value as { xAxis: { name: string } }).xAxis.name).toBe('count');
-		const download = spyDownload();
-
-		await wrapper.find('button[title="Download"]').trigger('click');
-
-		expect(await download.text()).toBe('count,avg_rating_pts,dataset\n60,80,A\n120,90,B');
 	});
 });

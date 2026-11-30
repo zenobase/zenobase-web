@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { inject, watch } from 'vue';
+import { computed, inject, watch } from 'vue';
 import { type SettingsDialogContext, settingsDialogKey } from '../composables/useSettingsDialog';
 import { useWidgetSettings } from '../composables/useWidgetSettings';
 import { REGRESSION_METHODS, TIMELINE_INTERVALS, TIMESTAMP_SUBFIELDS } from '../utils/fieldRegistry';
 
-const { draft } = inject<SettingsDialogContext>(settingsDialogKey)!;
+const { draft, setCanSubmit } = inject<SettingsDialogContext>(settingsDialogKey)!;
 const { numericAndTimestampFieldNames, currentUnitsX, currentUnitsY, statisticsFor, unitsForField, filterXValid, filterYValid, filterRule } = useWidgetSettings(draft);
+
+setCanSubmit(computed(() => !!draft.value.field_x && !!draft.value.field_y));
 
 function swapAxes() {
 	const s = draft.value;
@@ -51,7 +53,7 @@ watch(
 		<v-text-field label="X Axis" v-model="draft.label_x" placeholder="Title" />
 		<div class="d-flex ga-2 align-center">
 			<v-select label="Statistic *" :items="statisticsFor(draft.field_x)" v-model="draft.statistic_x" required style="max-width: 120px" />
-			<v-select label="Field" :items="numericAndTimestampFieldNames" v-model="draft.field_x" />
+			<v-select label="Field *" :items="numericAndTimestampFieldNames" v-model="draft.field_x" required />
 			<template v-if="currentUnitsX.length">
 				<v-select label="Unit" :items="currentUnitsX" v-model="draft.unit_x" style="max-width: 100px" />
 			</template>
@@ -70,7 +72,7 @@ watch(
 		<v-text-field label="Y Axis" v-model="draft.label_y" placeholder="Title" />
 		<div class="d-flex ga-2 align-center">
 			<v-select label="Statistic *" :items="statisticsFor(draft.field_y)" v-model="draft.statistic_y" required style="max-width: 120px" />
-			<v-select label="Field" :items="numericAndTimestampFieldNames" v-model="draft.field_y" />
+			<v-select label="Field *" :items="numericAndTimestampFieldNames" v-model="draft.field_y" required />
 			<template v-if="currentUnitsY.length">
 				<v-select label="Unit" :items="currentUnitsY" v-model="draft.unit_y" style="max-width: 100px" />
 			</template>

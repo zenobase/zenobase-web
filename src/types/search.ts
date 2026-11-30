@@ -171,11 +171,11 @@ export interface PolarEntry {
 
 export interface ScatterPlotParams extends BaseWidgetParams {
 	type: 'scatterplot';
-	field_x?: string;
+	field_x: string;
 	unit_x?: string;
 	statistic_x?: string;
 	filter_x?: string;
-	field_y?: string;
+	field_y: string;
 	unit_y?: string;
 	statistic_y?: string;
 	filter_y?: string;
