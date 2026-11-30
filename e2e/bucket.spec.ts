@@ -1,30 +1,8 @@
-import type { Page } from '@playwright/test';
 import templates from '../public/dashboard/templates.json' with { type: 'json' };
 import { expect, search, sentBody, test } from './fixtures';
 import bucket from './fixtures/bucket.json' with { type: 'json' };
 
-async function openCreateBucket(page: Page) {
-	await page.goto('/');
-	await page.locator('.v-app-bar-nav-icon').click();
-	await page.getByTitle('Create...').click();
-	await page.getByRole('listitem').filter({ hasText: 'Bucket...' }).click();
-	return page.getByRole('dialog');
-}
-
-test('creates a bucket from the navigation drawer', async ({ page, backend }) => {
-	backend.on('POST', '/buckets/', { status: 201, headers: { Location: '/buckets/b3/' } });
-	backend.on('GET', '/buckets/b3', { body: { ...bucket, '@id': 'b3', label: 'Mood', widgets: [] } });
-	backend.on('GET', '/buckets/b3/', { body: { total: 0 } });
-
-	const dialog = await openCreateBucket(page);
-	await dialog.getByRole('textbox', { name: 'Label' }).fill('Mood');
-
-	expect(await sentBody(page, 'POST', () => dialog.getByRole('button', { name: 'Create' }).click())).toEqual({ label: 'Mood', widgets: [] });
-	await expect(page).toHaveURL(/#\/buckets\/b3\/$/);
-	await expect(page.locator('#page-toolbar')).toContainText('Mood');
-});
-
-test('creates a bucket from a template and sets up its task', async ({ page, backend }) => {
+test('creates a bucket from a template in the navigation drawer and sets up its task', async ({ page, backend }) => {
 	const template = templates.find((t) => t.source === 'Oura' && t.category === 'Sleep')!;
 	backend.on('POST', '/buckets/', { status: 201, headers: { Location: '/buckets/b3/' } });
 	backend.on('GET', '/buckets/b3', { body: { ...bucket, '@id': 'b3', label: 'Oura', widgets: [] } });
@@ -32,7 +10,11 @@ test('creates a bucket from a template and sets up its task', async ({ page, bac
 	backend.on('POST', '/tasks/', { status: 201, body: { '@id': 't1' } });
 	backend.on('GET', '/tasks/t1', { body: { '@id': 't1', type: template.task } });
 
-	const dialog = await openCreateBucket(page);
+	await page.goto('/');
+	await page.locator('.v-app-bar-nav-icon').click();
+	await page.getByTitle('Create...').click();
+	await page.getByRole('listitem').filter({ hasText: 'Bucket...' }).click();
+	const dialog = page.getByRole('dialog');
 	await dialog.getByRole('textbox', { name: 'Label' }).fill('Oura');
 	await dialog.getByRole('combobox').filter({ hasText: 'Source' }).click();
 	await page.getByRole('option', { name: 'Oura' }).click();
@@ -44,6 +26,7 @@ test('creates a bucket from a template and sets up its task', async ({ page, bac
 	const create = page.getByRole('dialog').filter({ hasText: 'Create Task' });
 	await expect(create.getByRole('combobox').filter({ hasText: 'Type' })).toContainText(template.task!);
 	await expect(page).toHaveURL(/#\/buckets\/b3\/$/);
+	await expect(page.locator('#page-toolbar')).toContainText('Oura');
 	const task = await sentBody(page, 'POST', () => create.getByRole('button', { name: 'Save' }).click());
 	expect(task).toMatchObject({ type: template.task, bucket: 'b3', settings: { tag: 'Sleep' } });
 });

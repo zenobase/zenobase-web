@@ -100,16 +100,14 @@ test.describe('editing widgets', () => {
 
 	test('moves a widget by dragging its tab', async ({ page }) => {
 		await page.goto('/#/buckets/b1/');
-		const panels = page.locator('.widget-panel');
-		await panels
-			.getByRole('tab')
-			.filter({ hasText: 'Count' })
-			.dragTo(panels.getByRole('tab').filter({ hasText: 'Scoreboard' }));
-		await expect(panels.nth(2).getByRole('tab').filter({ hasText: 'Count' })).toBeVisible();
+		const scoreboard = page.getByRole('tab').filter({ hasText: 'Scoreboard' });
+		await page.getByRole('tab').filter({ hasText: 'Count' }).dragTo(scoreboard);
+		const right = page.locator('.widget-panel').filter({ has: scoreboard });
+		await expect(right.getByRole('tab').filter({ hasText: 'Count' })).toBeVisible();
 
 		const saved = await sentBody(page, 'PUT', () => page.getByRole('alert').getByText('Save', { exact: true }).click());
-		const right = saved.widgets.filter((w: { placement: string }) => w.placement === 'right').map((w: { id: string }) => w.id);
-		expect(right).toEqual(['count', 'scoreboard', 'scatterplot', 'ratings']);
+		const placedRight = saved.widgets.filter((w: { placement: string }) => w.placement === 'right').map((w: { id: string }) => w.id);
+		expect(placedRight).toEqual(['count', 'scoreboard', 'scatterplot', 'ratings']);
 	});
 
 	test("doesn't remove the last widget", async ({ page, backend }) => {

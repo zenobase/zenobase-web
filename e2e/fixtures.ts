@@ -12,6 +12,8 @@ interface Reply {
 	headers?: Record<string, string>;
 }
 
+const collectCoverage = !!process.env.E2E_COVERAGE;
+
 type Handler = Reply | ((request: Request, url: URL) => Reply);
 
 // Files served by `vite preview`; every other same-origin path is an API call and must be mocked.
@@ -86,7 +88,6 @@ export const test = base.extend<{ loggedIn: boolean; backend: MockBackend }>({
 				if (message.type() === 'error') errors.push(message.text());
 			});
 			page.on('pageerror', (error) => errors.push(error.message));
-			const collectCoverage = !!process.env.E2E_COVERAGE;
 			if (collectCoverage) await page.coverage.startJSCoverage({ resetOnNavigation: false });
 
 			await use(backend);
