@@ -530,7 +530,7 @@ watch(
 			<div v-if="dashboard.total.value >= 0 && (hasWidgets('top') || dirty)" class="widget-panel mb-3">
 				<v-tabs v-model="activeTabs['top']" show-arrows>
 					<v-tab v-for="settings in getWidgets('top')" :key="settings.id" :value="settings.id" class="widget-tab" :class="{ drop: dropTargetId === settings.id }" :draggable="editable" @dragstart="editable && onDragStart($event, settings.id)" @dragover="editable && onDragOver($event, settings.id)" @dragleave="onDragLeave" @drop="editable && onDrop($event, settings.id, 'top')" @dragend="onDragEnd" @click="setActiveTab('top', settings.id)">{{ settings.label }}<v-icon v-if="editable && activeTabs['top'] === settings.id" icon="mdi-cog" class="tab-settings-icon ml-2" size="x-small" title="Settings..." @click.stop="openWidgetSettings(settings.id)" /></v-tab>
-					<v-tab v-if="editable" class="widget-tab" :class="{ drop: dropTargetId === '+top' }" @dragover="onDragOver($event, '+top')" @dragleave="onDragLeave" @drop="onDrop($event, '+top', 'top')" @click="openAddWidget('top')" title="Add widget..."><v-icon icon="mdi-tab-plus" size="small" class="add-widget-icon" /></v-tab>
+					<v-tab v-if="editable" class="widget-tab" :class="{ drop: dropTargetId === '+top' }" @dragover="onDragOver($event, '+top')" @dragleave="onDragLeave" @drop="onDrop($event, '+top', 'top')" @click="openAddWidget('top')" title="Add widget..."><v-icon icon="mdi-plus-circle-outline" size="small" class="add-widget-icon" /></v-tab>
 				</v-tabs>
 				<v-tabs-window v-model="activeTabs['top']">
 					<v-tabs-window-item v-for="settings in getWidgets('top')" :key="settings.id" :value="settings.id" eager :transition="false" :reverse-transition="false">
@@ -545,7 +545,7 @@ watch(
 					<div class="widget-panel">
 						<v-tabs v-model="activeTabs['left']" show-arrows>
 							<v-tab v-for="settings in getWidgets('left')" :key="settings.id" :value="settings.id" class="widget-tab" :class="{ drop: dropTargetId === settings.id }" :draggable="editable" @dragstart="editable && onDragStart($event, settings.id)" @dragover="editable && onDragOver($event, settings.id)" @dragleave="onDragLeave" @drop="editable && onDrop($event, settings.id, 'left')" @dragend="onDragEnd" @click="setActiveTab('left', settings.id)">{{ settings.label }}<v-icon v-if="editable && activeTabs['left'] === settings.id" icon="mdi-cog" class="tab-settings-icon ml-2" size="x-small" title="Settings..." @click.stop="openWidgetSettings(settings.id)" /></v-tab>
-							<v-tab v-if="editable" class="widget-tab" :class="{ drop: dropTargetId === '+left' }" @dragover="onDragOver($event, '+left')" @dragleave="onDragLeave" @drop="onDrop($event, '+left', 'left')" @click="openAddWidget('left')" title="Add widget..."><v-icon icon="mdi-tab-plus" size="small" class="add-widget-icon" /></v-tab>
+							<v-tab v-if="editable" class="widget-tab" :class="{ drop: dropTargetId === '+left' }" @dragover="onDragOver($event, '+left')" @dragleave="onDragLeave" @drop="onDrop($event, '+left', 'left')" @click="openAddWidget('left')" title="Add widget..."><v-icon icon="mdi-plus-circle-outline" size="small" class="add-widget-icon" /></v-tab>
 						</v-tabs>
 						<v-tabs-window v-model="activeTabs['left']">
 							<v-tabs-window-item v-for="settings in getWidgets('left')" :key="settings.id" :value="settings.id" eager :transition="false" :reverse-transition="false">
@@ -558,7 +558,7 @@ watch(
 					<div class="widget-panel">
 						<v-tabs v-model="activeTabs['right']" show-arrows>
 							<v-tab v-for="settings in getWidgets('right')" :key="settings.id" :value="settings.id" class="widget-tab" :class="{ drop: dropTargetId === settings.id }" :draggable="editable" @dragstart="editable && onDragStart($event, settings.id)" @dragover="editable && onDragOver($event, settings.id)" @dragleave="onDragLeave" @drop="editable && onDrop($event, settings.id, 'right')" @dragend="onDragEnd" @click="setActiveTab('right', settings.id)">{{ settings.label }}<v-icon v-if="editable && activeTabs['right'] === settings.id" icon="mdi-cog" class="tab-settings-icon ml-2" size="x-small" title="Settings..." @click.stop="openWidgetSettings(settings.id)" /></v-tab>
-							<v-tab v-if="editable" class="widget-tab" :class="{ drop: dropTargetId === '+right' }" @dragover="onDragOver($event, '+right')" @dragleave="onDragLeave" @drop="onDrop($event, '+right', 'right')" @click="openAddWidget('right')" title="Add widget..."><v-icon icon="mdi-tab-plus" size="small" class="add-widget-icon" /></v-tab>
+							<v-tab v-if="editable" class="widget-tab" :class="{ drop: dropTargetId === '+right' }" @dragover="onDragOver($event, '+right')" @dragleave="onDragLeave" @drop="onDrop($event, '+right', 'right')" @click="openAddWidget('right')" title="Add widget..."><v-icon icon="mdi-plus-circle-outline" size="small" class="add-widget-icon" /></v-tab>
 						</v-tabs>
 						<v-tabs-window v-model="activeTabs['right']">
 							<v-tabs-window-item v-for="settings in getWidgets('right')" :key="settings.id" :value="settings.id" eager :transition="false" :reverse-transition="false">
