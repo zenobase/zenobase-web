@@ -1,4 +1,4 @@
-/** Returns a JWT's `exp` claim as a Date, or null if the token can't be decoded or has no numeric `exp`. */
+/** JWT payloads are base64url, which `atob` rejects until `-`/`_` are mapped back. */
 export function decodeJwtExp(token: string): Date | null {
 	try {
 		const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');

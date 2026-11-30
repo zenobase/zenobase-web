@@ -248,21 +248,22 @@ async function openEditQuota(user: AdminUser) {
 	quota.usedOld = null;
 	quota.usedNew = null;
 	showEditQuota.value = true;
-	try {
-		const response = await api.get<{ limit: number; used: number }>(`/users/@${quota.user.name}/quota`);
-		quota.limit = response.data.limit;
-		quota.usedOld = response.data.used;
-		quota.usedNew = response.data.used;
-	} catch {
+	const response = await api.get<{ limit: number; used: number }>(`/users/@${user.name}/quota`).catch(() => null);
+	if (quota.user?.name !== user.name) return;
+	if (!response) {
 		quota.message = "Couldn't load quota used/limit.";
+		return;
 	}
+	quota.limit = response.data.limit;
+	quota.usedOld = response.data.used;
+	quota.usedNew = response.data.used;
 }
 
 async function saveQuota() {
 	quota.message = '';
 	try {
 		if (quota.limit !== quota.user!.quota) {
-			// A cleared field is '' (v-model.number leaves it a string); null resets the quota to the default.
+			// A cleared field is '', which should reset to the default quota.
 			const limit = typeof quota.limit === 'number' ? quota.limit : null;
 			await api.post(`/users/@${quota.user!.name}`, { quota: limit });
 		}

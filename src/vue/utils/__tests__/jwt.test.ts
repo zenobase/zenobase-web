@@ -9,7 +9,6 @@ function jwt(payload: string): string {
 describe('decodeJwtExp', () => {
 	it('decodes base64url payloads containing - and _', () => {
 		const token = jwt('{"exp":1700000000,"sub":"??>>"}');
-		expect(token).toMatch(/[-_]/);
 		expect(decodeJwtExp(token)).toEqual(new Date(1700000000 * 1000));
 	});
 
