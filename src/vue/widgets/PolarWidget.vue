@@ -7,7 +7,7 @@ import { type DashboardApi, dashboardKey } from '../composables/useDashboard';
 import { useWidgetData } from '../composables/useWidgetData';
 import { BRAND_BLUE_RGB } from '../plugins/vuetify';
 import { esc } from '../utils/eventFormatter';
-import { downloadCsv, toFilename, toNumber, unwrapValue } from './csv';
+import { downloadCsv, toFilename, toHeader, toNumber, unwrapValue } from './csv';
 import EChartsChart from './EChartsChart.vue';
 
 const props = defineProps<{
@@ -15,7 +15,7 @@ const props = defineProps<{
 		id: string;
 		label?: string;
 		key_field?: string;
-		value_field: string;
+		value_field?: string;
 		unit?: string;
 		interval: string;
 		statistic?: string;
@@ -33,8 +33,8 @@ const defaultFieldInfo: FieldInfo = {
 	formatAxis: () => {},
 };
 
-function findField(name: string): FieldInfo {
-	return props.fieldLookup?.(name) ?? defaultFieldInfo;
+function findField(name?: string): FieldInfo {
+	return (name && props.fieldLookup?.(name)) || defaultFieldInfo;
 }
 
 const dashboard = inject<DashboardApi>(dashboardKey)!;
@@ -211,8 +211,7 @@ function downloadCSV() {
 	if (!times.value?.length) return;
 	const statistic = props.settings.statistic || 'count';
 	const unit = unwrapValue(times.value[0][statistic]).unit || props.settings.unit;
-	const header = statistic + '_' + props.settings.value_field + (unit ? '_' + unit : '');
-	const rows = [[props.settings.interval, header]];
+	const rows = [[props.settings.interval, toHeader(statistic, props.settings.value_field, unit)]];
 	for (const time of times.value) {
 		rows.push([time.value, unwrapValue(time[statistic]).value]);
 	}

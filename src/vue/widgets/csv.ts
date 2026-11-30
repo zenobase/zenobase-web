@@ -12,6 +12,11 @@ export function toNumber(v: unknown): number {
 	return Number(typeof v === 'object' && v !== null && '@value' in v ? (v as UnitValue)['@value'] : v);
 }
 
+/** Builds a column header such as `avg_duration_min`, leaving out a missing field or unit. */
+export function toHeader(statistic: string, field?: string, unit?: string): string {
+	return [statistic, field, unit].filter(Boolean).join('_');
+}
+
 export function toFilename(label: string): string {
 	return label.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_|_$/g, '') || 'export';
 }

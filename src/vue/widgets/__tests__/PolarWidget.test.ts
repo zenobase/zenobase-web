@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { Constraint } from '../../../utils/constraint';
+import { spyDownload } from '../../__tests__/download';
 import PolarWidget from '../PolarWidget.vue';
 import { feedData, mountChartWidget } from './helpers';
 
@@ -116,5 +117,23 @@ describe('PolarWidget', () => {
 		handlers['click']!({ seriesIndex, dataIndex: 3 });
 
 		expect(dashboard.addConstraint).toHaveBeenCalledWith('timestamp.hour_of_day', value, true, undefined);
+	});
+
+	it.each([
+		[{ id: 'w1', interval: 'hour_of_day' }, 'count'],
+		[{ ...settings, statistic: 'avg', unit: 'min' }, 'avg_duration_min'],
+	])('downloads the intervals as CSV with %j', async (widgetSettings, header) => {
+		const { wrapper, dashboard } = mountWithStub(widgetSettings);
+		await feedData(
+			dashboard,
+			'w1',
+			mockData.slice(0, 2).map((d) => ({ ...d, avg: d.count })),
+		);
+		const download = spyDownload();
+
+		await wrapper.find('button[title="Download"]').trigger('click');
+
+		expect(await download.text()).toBe(`hour_of_day,${header}\n0,2\n1,4`);
+		expect(download.link().download).toBe('w1.csv');
 	});
 });

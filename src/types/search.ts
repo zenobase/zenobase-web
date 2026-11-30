@@ -155,7 +155,7 @@ export interface HistogramInterval {
 export interface PolarParams extends BaseWidgetParams {
 	type: 'polar';
 	key_field?: string;
-	value_field: string;
+	value_field?: string;
 	unit?: string;
 	interval: string;
 }
@@ -171,11 +171,11 @@ export interface PolarEntry {
 
 export interface ScatterPlotParams extends BaseWidgetParams {
 	type: 'scatterplot';
-	field_x: string;
+	field_x?: string;
 	unit_x?: string;
 	statistic_x?: string;
 	filter_x?: string;
-	field_y: string;
+	field_y?: string;
 	unit_y?: string;
 	statistic_y?: string;
 	filter_y?: string;

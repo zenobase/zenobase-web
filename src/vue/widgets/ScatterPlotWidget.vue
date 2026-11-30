@@ -8,7 +8,7 @@ import { type DashboardApi, dashboardKey } from '../composables/useDashboard';
 import { useWidgetData } from '../composables/useWidgetData';
 import { BRAND_BLUE_RGB, BRAND_ORANGE_RGB } from '../plugins/vuetify';
 import { esc } from '../utils/eventFormatter';
-import { downloadCsv, toFilename } from './csv';
+import { downloadCsv, toFilename, toHeader } from './csv';
 import EChartsChart from './EChartsChart.vue';
 
 const props = defineProps<{
@@ -16,12 +16,12 @@ const props = defineProps<{
 		id: string;
 		label?: string;
 		key_field?: string;
-		field_x: string;
+		field_x?: string;
 		unit_x?: string;
 		statistic_x?: string;
 		filter_x?: string;
 		label_x?: string;
-		field_y: string;
+		field_y?: string;
 		unit_y?: string;
 		statistic_y?: string;
 		filter_y?: string;
@@ -42,8 +42,8 @@ const defaultFieldInfo: FieldInfo = {
 	formatAxis: () => {},
 };
 
-function findField(name: string): FieldInfo {
-	return props.fieldLookup?.(name) ?? defaultFieldInfo;
+function findField(name?: string): FieldInfo {
+	return (name && props.fieldLookup?.(name)) || defaultFieldInfo;
 }
 
 const dashboard = inject<DashboardApi>(dashboardKey)!;
@@ -55,9 +55,9 @@ const chartOptions = ref<Record<string, unknown> | null>(null);
 const chartHeight = ref<number | undefined>();
 const rChartOptions = ref<Record<string, unknown> | null>(null);
 
-function buildLabel(label: string | undefined, statistic: string | undefined, field: string, unit: string | undefined): string {
+function buildLabel(label: string | undefined, statistic: string | undefined, field: string | undefined, unit: string | undefined): string {
 	if (label) return label;
-	let header = (statistic || 'count') + ' of ' + field;
+	let header = (statistic || 'count') + (field ? ' of ' + field : '');
 	if (unit) header += ' (' + unit + ')';
 	return header;
 }
@@ -98,8 +98,8 @@ function draw() {
 
 	const xField = findField(props.settings.field_x);
 	const yField = findField(props.settings.field_y);
-	const isDurationX = props.settings.field_x.startsWith('duration');
-	const isDurationY = props.settings.field_y.startsWith('duration');
+	const isDurationX = !!props.settings.field_x?.startsWith('duration');
+	const isDurationY = !!props.settings.field_y?.startsWith('duration');
 
 	const allSeries: Record<string, unknown>[] = [
 		{
@@ -326,8 +326,8 @@ const chartRef = ref<InstanceType<typeof EChartsChart> | null>(null);
 
 function downloadCSV() {
 	if (!data.value?.length && !dataB.value?.length) return;
-	const headerX = props.settings.label_x || (props.settings.statistic_x || 'count') + '_' + props.settings.field_x + (props.settings.unit_x ? '_' + props.settings.unit_x : '');
-	const headerY = props.settings.label_y || (props.settings.statistic_y || 'count') + '_' + props.settings.field_y + (props.settings.unit_y ? '_' + props.settings.unit_y : '');
+	const headerX = props.settings.label_x || toHeader(props.settings.statistic_x || 'count', props.settings.field_x, props.settings.unit_x);
+	const headerY = props.settings.label_y || toHeader(props.settings.statistic_y || 'count', props.settings.field_y, props.settings.unit_y);
 	const hasB = dataB.value?.length > 0;
 	const header = hasB ? [headerX, headerY, 'dataset'] : [headerX, headerY];
 	const rows: string[][] = [header];
