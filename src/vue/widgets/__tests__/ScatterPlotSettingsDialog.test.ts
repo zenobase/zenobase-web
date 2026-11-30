@@ -32,4 +32,13 @@ describe('ScatterPlotSettingsDialog', () => {
 
 		expect(saved()).toMatchObject({ unit_x: 'lb' });
 	});
+
+	it('requires a field for both axes', async () => {
+		const { vm, edit } = await mountSettingsForm(ScatterPlotSettingsDialog, { field_x: 'weight' });
+		expect(vm.canSubmit).toBe(false);
+
+		await edit({ field_y: 'count' });
+
+		expect(vm.canSubmit).toBe(true);
+	});
 });

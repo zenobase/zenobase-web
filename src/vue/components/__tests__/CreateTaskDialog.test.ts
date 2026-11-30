@@ -32,6 +32,16 @@ describe('CreateTaskDialog', () => {
 		expect(vm.settings).toEqual({ timezone: 'America/Los_Angeles', derived: false, metric: true, marker: '2025-05-01' });
 	});
 
+	it.each([
+		['wakatime', '2026-02-14'],
+		['foursquare', '2025-02-01'],
+	])('resolves the %s start date from the local date, not the UTC one', async (type, marker) => {
+		vi.setSystemTime(new Date('2026-02-28T23:30:00-08:00'));
+		const { vm } = await open(type);
+
+		expect(vm.settings['marker']).toBe(marker);
+	});
+
 	it('defaults timezones to the local one', async () => {
 		const { vm } = await open('withings-weight');
 
