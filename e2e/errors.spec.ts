@@ -37,3 +37,10 @@ test('reports a failed save', async ({ page, backend }) => {
 	// The changes stay, so they can be saved again.
 	await expect(page.getByRole('alert').getByText('Save', { exact: true })).toBeVisible();
 });
+
+test('reports a failed task refresh', async ({ page, backend }) => {
+	backend.on('GET', '/buckets/b1/tasks/', { status: 500 });
+	await page.goto('/#/buckets/b1/');
+	await page.getByTitle('Refresh').click();
+	await expect(page.getByText("Couldn't refresh this bucket's tasks. Try again later or contact support.")).toBeVisible();
+});
