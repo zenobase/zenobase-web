@@ -13,7 +13,7 @@
 		{ "id": "scoreboard", "type": "scoreboard", "label": "Scoreboard", "placement": "right", "key_field": "tag", "value_field": "duration", "limit": 10, "statistics": ["count", "avg"] },
 		{ "id": "scatterplot", "type": "scatterplot", "label": "Scatter Plot", "placement": "right", "field_x": "duration", "field_y": "rating" },
 		{ "id": "ratings", "type": "ratings", "label": "Ratings", "placement": "right" },
-		{ "id": "map", "type": "map", "label": "Places", "placement": "right" },
+		{ "id": "map", "type": "map", "label": "Map", "placement": "right" },
 		{ "id": "heatmap", "type": "heatmap", "label": "Heatmap", "placement": "right" }
 	]
 }

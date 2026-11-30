@@ -110,7 +110,7 @@ export const test = base.extend<{ loggedIn: boolean; backend: MockBackend }>({
 
 /** Opens a dashboard widget's tab and returns the tab and the widget's content. */
 export async function openWidget(page: Page, label: string) {
-	const tab = page.getByRole('tab').filter({ hasText: label });
+	const tab = page.getByRole('tab').filter({ has: page.getByText(label, { exact: true }) });
 	await tab.click();
 	return { tab, content: page.locator('.widget-panel').filter({ has: tab }).locator('.v-window-item--active') };
 }

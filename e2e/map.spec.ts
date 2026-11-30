@@ -27,7 +27,7 @@ test.beforeEach(async ({ context, backend }) => {
 
 test('map draws a marker per location and filters by the visible area', async ({ page }) => {
 	await page.goto('/#/buckets/b1/');
-	const { content } = await openWidget(page, 'Places');
+	const { content } = await openWidget(page, 'Map');
 	await expect.poll(() => markers(page)).toEqual(locationsA.map((l) => ({ ...l, color: BLUE })));
 	expect(await fittedBounds(page)).toEqual(boundsA);
 
@@ -38,7 +38,7 @@ test('map draws a marker per location and filters by the visible area', async ({
 
 test('map draws a B series', async ({ page }) => {
 	await page.goto('/#/buckets/b1/?r=tag:nap');
-	await openWidget(page, 'Places');
+	await openWidget(page, 'Map');
 	await expect.poll(() => markers(page)).toEqual([...locationsA.map((l) => ({ ...l, color: BLUE })), { ...locationB, color: ORANGE }]);
 	expect(await fittedBounds(page)).toEqual(boundsAB);
 });

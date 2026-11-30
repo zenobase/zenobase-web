@@ -17,6 +17,12 @@ interface Recorded {
 	LatLng: new (lat: number, lng: number) => unknown;
 }
 
+declare global {
+	interface Window {
+		mapsStub?: Recorded;
+	}
+}
+
 /**
  * A minimal Maps JavaScript API: enough for the map and heatmap widgets, and for deck.gl's raster overlay to
  * draw the heatmap. Runs in the page as the script the loader requests, so it can't use anything outside its body.
@@ -149,7 +155,7 @@ function fakeGoogleMaps() {
 			const sw = toWorld(bounds.getSouthWest());
 			const ne = toWorld(bounds.getNorthEast());
 			const scale = Math.min(this.inner.offsetWidth / (ne.x - sw.x), this.inner.offsetHeight / (sw.y - ne.y));
-			this.zoom = Math.min(20, Math.max(1, Math.floor(Math.log2(scale))));
+			this.zoom = Number.isNaN(scale) ? 20 : Math.min(20, Math.max(1, Math.floor(Math.log2(scale))));
 			this.center = { x: (sw.x + ne.x) / 2, y: (sw.y + ne.y) / 2 };
 			setTimeout(() => {
 				for (const overlay of this.overlays) overlay.draw();
@@ -227,10 +233,9 @@ function fakeGoogleMaps() {
 		RenderingType: { RASTER: 'RASTER', VECTOR: 'VECTOR', UNINITIALIZED: 'UNINITIALIZED' },
 		importLibrary: async () => namespace,
 	};
-	const w = window as unknown as { google: { maps: { __ib__(): void } }; mapsStub: typeof recorded };
-	w.mapsStub = recorded;
+	(window as unknown as { mapsStub: typeof recorded }).mapsStub = recorded;
 	// The loader's bootstrap waits for the API to call back.
-	Object.assign(w.google.maps, namespace).__ib__();
+	Object.assign((window as unknown as { google: { maps: { __ib__(): void } } }).google.maps, namespace).__ib__();
 }
 
 /** Answers the loader's Maps API request with the fake. */
@@ -240,17 +245,17 @@ export async function stubGoogleMaps(context: BrowserContext): Promise<void> {
 
 /** The bounds the latest map was fitted to. */
 export function fittedBounds(page: Page) {
-	return page.evaluate(() => (window as unknown as { mapsStub: Recorded }).mapsStub.maps.at(-1)!.fitted.toJSON());
+	return page.evaluate(() => window.mapsStub!.maps.at(-1)!.fitted.toJSON());
 }
 
 /** The latest map's visible bounds, as the widgets' filter control writes them. */
 export function visibleBounds(page: Page) {
-	return page.evaluate(() => (window as unknown as { mapsStub: Recorded }).mapsStub.maps.at(-1)!.getBounds().toUrlValue(3));
+	return page.evaluate(() => window.mapsStub!.maps.at(-1)!.getBounds().toUrlValue(3));
 }
 
 /** Markers currently on a map, with the colour of their dot. */
 export function markers(page: Page) {
-	return page.evaluate(() => (window as unknown as { mapsStub?: Recorded }).mapsStub?.markers.filter((m) => m.map).map((m) => ({ ...m.position, color: m.content.style.backgroundColor })));
+	return page.evaluate(() => window.mapsStub?.markers.filter((m) => m.map).map((m) => ({ ...m.position, color: m.content.style.backgroundColor })));
 }
 
 /** Classifies the colour drawn at each location on the latest map: A's heatmap, B's or neither. */
@@ -266,7 +271,7 @@ export async function seriesAt(page: Page, map: Locator, locations: LatLngLitera
 			canvas.height = image.height;
 			const ctx = canvas.getContext('2d')!;
 			ctx.drawImage(image, 0, 0);
-			const { maps, LatLng } = (window as unknown as { mapsStub: Recorded }).mapsStub;
+			const { maps, LatLng } = window.mapsStub!;
 			const map = maps.at(-1)!;
 			const ratio = image.width / map.getDiv().offsetWidth;
 			return locations.map(({ lat, lng }) => {
