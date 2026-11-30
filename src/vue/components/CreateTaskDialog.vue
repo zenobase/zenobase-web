@@ -43,17 +43,19 @@ interface TaskType {
 	fields: SettingsField[];
 }
 
+function toLocalDate(d: Date): string {
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function markerDefault(spec: string): string {
 	const now = new Date();
 	if (spec.startsWith('months-')) {
 		const n = parseInt(spec.substring(7), 10);
-		const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - n, 1));
-		return d.toISOString().substring(0, 10);
+		return toLocalDate(new Date(now.getFullYear(), now.getMonth() - n, 1));
 	}
 	if (spec.startsWith('weeks-')) {
 		const n = parseInt(spec.substring(6), 10);
-		const d = new Date(now.getTime() - n * 7 * 24 * 60 * 60 * 1000);
-		return d.toISOString().substring(0, 10);
+		return toLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n * 7));
 	}
 	return spec;
 }
