@@ -8,7 +8,7 @@ import { type DashboardApi, dashboardKey } from '../composables/useDashboard';
 import { useWidgetData } from '../composables/useWidgetData';
 import { BRAND_BLUE_RGB, BRAND_ORANGE_RGB } from '../plugins/vuetify';
 import { esc } from '../utils/eventFormatter';
-import { downloadCsv, toFilename } from './csv';
+import { downloadCsv, toFilename, toHeader } from './csv';
 import EChartsChart from './EChartsChart.vue';
 
 const props = defineProps<{
@@ -326,8 +326,8 @@ const chartRef = ref<InstanceType<typeof EChartsChart> | null>(null);
 
 function downloadCSV() {
 	if (!data.value?.length && !dataB.value?.length) return;
-	const headerX = props.settings.label_x || (props.settings.statistic_x || 'count') + '_' + props.settings.field_x + (props.settings.unit_x ? '_' + props.settings.unit_x : '');
-	const headerY = props.settings.label_y || (props.settings.statistic_y || 'count') + '_' + props.settings.field_y + (props.settings.unit_y ? '_' + props.settings.unit_y : '');
+	const headerX = props.settings.label_x || toHeader(props.settings.statistic_x || 'count', props.settings.field_x, props.settings.unit_x);
+	const headerY = props.settings.label_y || toHeader(props.settings.statistic_y || 'count', props.settings.field_y, props.settings.unit_y);
 	const hasB = dataB.value?.length > 0;
 	const header = hasB ? [headerX, headerY, 'dataset'] : [headerX, headerY];
 	const rows: string[][] = [header];

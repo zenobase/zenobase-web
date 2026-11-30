@@ -174,17 +174,14 @@ describe('TimelineWidget', () => {
 		expect(instance.dispatchAction).toHaveBeenCalledWith(expect.objectContaining({ type: 'takeGlobalCursor', key: 'brush' }));
 	});
 
-	it.each([
-		[{}, 'count', '10'],
-		[{ statistic: 'sum' }, 'sum_min', '100'],
-	])('downloads the periods as CSV with %j', async (override, header, value) => {
-		const { wrapper, dashboard } = mountWithStub({ ...settings, label: 'Run time', ...override });
+	it('downloads the periods as CSV', async () => {
+		const { wrapper, dashboard } = mountWithStub({ ...settings, label: 'Run time', statistic: 'sum' });
 		await feedData(dashboard, 'w1', [{ ...mockData[0], sum: { '@value': 100, unit: 'min' } }]);
 		const download = spyDownload();
 
 		await wrapper.find('button[title="Download"]').trigger('click');
 
-		expect(await download.text()).toBe(`time,${header}\n2024-01,${value}`);
+		expect(await download.text()).toBe('time,sum_min\n2024-01,100');
 		expect(download.link().download).toBe('Run_time.csv');
 	});
 });

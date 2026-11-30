@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { spyDownload } from '../../__tests__/download';
-import { downloadCsv, toFilename, toNumber, unwrapValue } from '../csv';
+import { downloadCsv, toFilename, toHeader, toNumber, unwrapValue } from '../csv';
 
 describe('unwrapValue', () => {
 	it.each([
@@ -27,6 +27,16 @@ describe('toNumber', () => {
 		['abc', Number.NaN],
 	])('converts %j', (input, expected) => {
 		expect(toNumber(input)).toBe(expected);
+	});
+});
+
+describe('toHeader', () => {
+	it.each([
+		['avg', 'duration', 'min', 'avg_duration_min'],
+		['count', undefined, undefined, 'count'],
+		['sum', undefined, 'min', 'sum_min'],
+	])('joins %s, %s and %s', (statistic, field, unit, expected) => {
+		expect(toHeader(statistic, field, unit)).toBe(expected);
 	});
 });
 

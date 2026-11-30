@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import moment from 'moment';
 import { inject, nextTick, ref, watch } from 'vue';
 import api from '../api';
 import { isLocalDev } from '../authClient';
@@ -43,19 +44,12 @@ interface TaskType {
 	fields: SettingsField[];
 }
 
-function toLocalDate(d: Date): string {
-	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 function markerDefault(spec: string): string {
-	const now = new Date();
 	if (spec.startsWith('months-')) {
-		const n = parseInt(spec.substring(7), 10);
-		return toLocalDate(new Date(now.getFullYear(), now.getMonth() - n, 1));
+		return moment().subtract(parseInt(spec.substring(7), 10), 'months').startOf('month').format('YYYY-MM-DD');
 	}
 	if (spec.startsWith('weeks-')) {
-		const n = parseInt(spec.substring(6), 10);
-		return toLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n * 7));
+		return moment().subtract(parseInt(spec.substring(6), 10), 'weeks').format('YYYY-MM-DD');
 	}
 	return spec;
 }

@@ -155,7 +155,7 @@ export interface HistogramInterval {
 export interface PolarParams extends BaseWidgetParams {
 	type: 'polar';
 	key_field?: string;
-	value_field?: string;
+	value_field: string;
 	unit?: string;
 	interval: string;
 }
