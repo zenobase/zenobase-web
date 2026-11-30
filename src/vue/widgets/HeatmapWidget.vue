@@ -33,6 +33,7 @@ let bounds: google.maps.LatLngBounds | null = null;
 let boundsB: google.maps.LatLngBounds | null = null;
 let precision = 8;
 let boundsUpdateTimeout: ReturnType<typeof setTimeout> | null = null;
+let pointsRequest = 0;
 
 const loading = ref(true);
 const empty = ref(false);
@@ -108,7 +109,10 @@ async function refreshPoints() {
 	if (dashboard.constraintsB.value.length > 0) {
 		requests.push(dashboard.searchB([pointsParams]));
 	}
+	const request = ++pointsRequest;
 	const responses = await Promise.all(requests);
+	// Drop responses overtaken by a later pan or a reload.
+	if (request !== pointsRequest) return;
 	const points = (responses[0][props.settings.id] as HeatmapPoint[]) || [];
 	const pointsB = (responses[1]?.[props.settings.id] as HeatmapPoint[]) || [];
 	addPoints(points, pointsB);
@@ -245,6 +249,7 @@ function clearConstraintRectangles() {
 }
 
 function init() {
+	pointsRequest++;
 	// Finalizing releases deck.gl's WebGL context.
 	overlay?.finalize();
 	overlay = null;

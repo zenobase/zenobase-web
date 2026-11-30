@@ -28,6 +28,7 @@ let markers: Array<google.maps.marker.AdvancedMarkerElement | google.maps.Rectan
 let constraintRectangles: google.maps.Rectangle[] = [];
 let factor = 1.0;
 let boundsUpdateTimeout: ReturnType<typeof setTimeout> | null = null;
+let pointsRequest = 0;
 
 const loading = ref(true);
 const empty = ref(false);
@@ -102,7 +103,10 @@ async function refreshPoints() {
 	if (dashboard.constraintsB.value.length > 0) {
 		requests.push(dashboard.searchB([pointsParams]));
 	}
+	const request = ++pointsRequest;
 	const responses = await Promise.all(requests);
+	// Drop responses overtaken by a later pan or a reload.
+	if (request !== pointsRequest) return;
 	const points = (responses[0][props.settings.id] as MapPoint[]) || [];
 	const pointsB = (responses[1]?.[props.settings.id] as MapPoint[]) || [];
 	addPoints(points, pointsB);
@@ -272,6 +276,7 @@ async function update(result: SearchResult, resultB?: SearchResult) {
 }
 
 function init() {
+	pointsRequest++;
 	clearMarkers();
 	clearConstraintRectangles();
 	map = null;

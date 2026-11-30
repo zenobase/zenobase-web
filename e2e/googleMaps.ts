@@ -269,7 +269,7 @@ export function pan(page: Page) {
 }
 
 /** How many maps exist, and how many rectangles are still attached to a map other than the latest. */
-export function strayRectangles(page: Page) {
+export function mapState(page: Page) {
 	return page.evaluate(() => {
 		const { maps, rectangles } = window.mapsStub ?? { maps: [], rectangles: [] };
 		return { maps: maps.length, stray: rectangles.filter((r) => r.map && r.map !== maps.at(-1)).length };
