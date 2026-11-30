@@ -5,6 +5,7 @@
 coverage/
 dist/
 dist-e2e/
+coverage-e2e/
 node_modules/
 .DS_Store
 playwright-report/

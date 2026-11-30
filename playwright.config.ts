@@ -12,6 +12,7 @@ export default defineConfig({
 		timezoneId: 'America/Los_Angeles',
 		trace: 'on-first-retry',
 	},
+	globalSetup: process.env.E2E_COVERAGE ? './e2e/coverage.ts' : undefined,
 	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 	webServer: {
 		command: `vite build --outDir dist-e2e && vite build --config vite.config.admin.js --outDir dist-e2e && vite preview --outDir dist-e2e --port ${port} --strictPort`,

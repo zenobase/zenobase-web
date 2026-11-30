@@ -82,7 +82,14 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: E2E tests
-        run: pnpm test:e2e
+        run: pnpm test:e2e:coverage
+
+      - name: Upload e2e coverage to Codecov
+        uses: codecov/codecov-action@v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage-e2e/lcov.info
+          flags: e2e
 
       - uses: actions/upload-artifact@v7.0.2
         if: failure()

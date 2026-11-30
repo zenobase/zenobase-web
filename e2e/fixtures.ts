@@ -1,4 +1,6 @@
 import { test as base, expect, type Page, type Request, type Route } from '@playwright/test';
+import { CoverageReport } from 'monocart-coverage-reports';
+import { coverageOptions } from './coverage';
 import bucket from './fixtures/bucket.json' with { type: 'json' };
 import buckets from './fixtures/buckets.json' with { type: 'json' };
 import searchResults from './fixtures/search.json' with { type: 'json' };
@@ -84,8 +86,12 @@ export const test = base.extend<{ loggedIn: boolean; backend: MockBackend }>({
 				if (message.type() === 'error') errors.push(message.text());
 			});
 			page.on('pageerror', (error) => errors.push(error.message));
+			const collectCoverage = !!process.env.E2E_COVERAGE;
+			if (collectCoverage) await page.coverage.startJSCoverage({ resetOnNavigation: false });
 
 			await use(backend);
+
+			if (collectCoverage) await new CoverageReport(coverageOptions).add(await page.coverage.stopJSCoverage());
 
 			expect(backend.unmocked, 'requests without a mock').toEqual([]);
 			expect(
