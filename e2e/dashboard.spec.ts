@@ -1,16 +1,8 @@
-import type { Page } from '@playwright/test';
-import { expect, sentBody, test } from './fixtures';
+import { expect, openWidget, sentBody, test } from './fixtures';
 import bucket from './fixtures/bucket.json' with { type: 'json' };
 import searchResults from './fixtures/search.json' with { type: 'json' };
 
 const ECHARTS_WIDGETS = new Set(['histogram', 'timeline', 'polar', 'scatterplot']);
-
-/** Opens a widget's tab and returns the tab and the widget's content. */
-async function openWidget(page: Page, label: string) {
-	const tab = page.getByRole('tab').filter({ hasText: label });
-	await tab.click();
-	return { tab, content: page.locator('.widget-panel').filter({ has: tab }).locator('.v-window-item--active') };
-}
 
 test('renders every widget type', async ({ page }) => {
 	await page.goto('/#/buckets/b1/');

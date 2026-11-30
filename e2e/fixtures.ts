@@ -42,10 +42,9 @@ export class MockBackend {
 	}
 }
 
-/** Answers dashboard searches with the fixture result of each requested widget (`facet=id:<widget>,...`). */
-function search(url: URL): Reply {
-	const results: Record<string, unknown> = searchResults;
-	const body: Record<string, unknown> = { total: searchResults.total };
+/** Answers a dashboard search with the result of each requested widget (`facet=id:<widget>,...`). */
+export function search(url: URL, results: { total: number } & Record<string, unknown> = searchResults): Reply {
+	const body: Record<string, unknown> = { total: results.total };
 	for (const facet of url.searchParams.getAll('facet')) {
 		const id = /^id:([^,]+)/.exec(facet)?.[1];
 		if (id && id in results) body[id] = results[id];
@@ -97,6 +96,13 @@ export const test = base.extend<{ loggedIn: boolean; backend: MockBackend }>({
 		{ auto: true },
 	],
 });
+
+/** Opens a dashboard widget's tab and returns the tab and the widget's content. */
+export async function openWidget(page: Page, label: string) {
+	const tab = page.getByRole('tab').filter({ hasText: label });
+	await tab.click();
+	return { tab, content: page.locator('.widget-panel').filter({ has: tab }).locator('.v-window-item--active') };
+}
 
 /** Runs `action` and returns the JSON body of the first `method` request it sends. */
 export async function sentBody(page: Page, method: string, action: () => Promise<unknown>) {
