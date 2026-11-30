@@ -14,7 +14,7 @@ const currentSection = computed(() => (route.params.section as string) || 'journ
 
 const sections = [
 	{ value: 'journal', title: 'History', icon: 'mdi-history' },
-	{ value: 'buckets', title: 'Buckets', icon: 'mdi-view-dashboard' },
+	{ value: 'buckets', title: 'Buckets', icon: 'mdi-view-grid' },
 	{ value: 'users', title: 'Users', icon: 'mdi-account-group' },
 	{ value: 'credentials', title: 'Credentials', icon: 'mdi-key' },
 	{ value: 'external-clients', title: 'External Clients', icon: 'mdi-robot-outline' },
