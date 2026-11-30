@@ -123,24 +123,6 @@ function filterByValue(value: string) {
 	dashboard.addConstraint(props.settings.key_field || keyField, value, true);
 }
 
-function _isPaired(a: TimeEntry[], b: TimeEntry[]): boolean {
-	for (let i = 0, j = 0; b && i < a.length && j < b.length; ) {
-		if (a[i].time === b[j].time) {
-			if (a[i].count * b[j].count === 0) {
-				++i;
-				++j;
-			} else {
-				return true;
-			}
-		} else if (a[i].time < b[j].time) {
-			++i;
-		} else {
-			++j;
-		}
-	}
-	return false;
-}
-
 function toXY(entries: TimeEntry[]): number[][] {
 	const xy: number[][] = [];
 	const field = findField(props.settings.field);
@@ -229,18 +211,9 @@ function computeEffectSize() {
 		return { avg, stdev, count };
 	}
 
-	let statsA: { avg: number; stdev: number; count: number } | null;
-	let statsB: { avg: number; stdev: number; count: number } | null;
-
-	if (statistic === 'avg') {
-		statsA = computeStats(toNumbers(times.value));
-		statsB = computeStats(toNumbers(timesB.value));
-	} else {
-		statsA = computeStats(toNumbers(times.value));
-		statsB = computeStats(toNumbers(timesB.value));
-	}
-
-	if (!statsA || statsA.avg === undefined || !statsB || statsB.avg === undefined) return;
+	const statsA = computeStats(toNumbers(times.value));
+	const statsB = computeStats(toNumbers(timesB.value));
+	if (!statsA || !statsB) return;
 
 	const avgAB = statsB.avg - statsA.avg;
 	const z = 1.96;

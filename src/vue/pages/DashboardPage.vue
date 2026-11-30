@@ -21,6 +21,8 @@ import { type AlertApi, alertKey } from '../composables/useAlert';
 import { type AuthApi, authKey } from '../composables/useAuth';
 import { reloadBucketsKey } from '../composables/useBuckets';
 import { dashboardKey, useDashboard } from '../composables/useDashboard';
+import { moveWidget } from '../utils/moveWidget';
+import { runTask as runTaskRequest, showAuthorization } from '../utils/runTask';
 import { SETTINGS_DIALOGS } from '../widgets';
 import CountWidget from '../widgets/CountWidget.vue';
 import GanttWidget from '../widgets/GanttWidget.vue';
@@ -83,43 +85,13 @@ async function run() {
 }
 
 async function runTask(taskId: string): Promise<boolean> {
-	try {
-		const response = await api.get<{ type: string }>(`/tasks/${taskId}`);
-		const credentialsHeader = response.headers('X-Credentials');
-		const linkHeader = response.headers('Link');
-		if (credentialsHeader) {
-			try {
-				const credResponse = await api.post<{ '@id': string; authorizationUrl?: string }>('/credentials/', { type: credentialsHeader });
-				if (credResponse.data.authorizationUrl) {
-					if (credResponse.data['@id'] && !credResponse.data.authorizationUrl.includes(credResponse.data['@id'])) {
-						localStorage.setItem('credentials', credResponse.data['@id']);
-					}
-					alertApi.show(`${credentialsHeader} requires authorization`, 'error', '', { label: 'Authorize', url: credResponse.data.authorizationUrl });
-				}
-			} catch {
-				alertApi.show("Can't create credentials.", 'error');
-			}
-			return true;
-		}
-		if (linkHeader) {
-			const match = linkHeader.match(/<(.+?)>/);
-			if (match) {
-				alertApi.show(`${response.data.type} requires authorization`, 'error', '', { label: 'Authorize', url: match[1] });
-			}
-			return true;
-		}
-	} catch (e) {
-		const status = e instanceof ApiError ? e.status : undefined;
-		if (status === 403) {
-			alertApi.show("Couldn't refresh a task. Insufficient quota?", 'error');
-		} else if (status && status < 500) {
-			alertApi.show("Couldn't refresh a task.", 'error');
-		} else {
-			alertApi.show("Couldn't refresh a task. Try again later or contact support.", 'error');
-		}
-		return true;
+	const result = await runTaskRequest(taskId);
+	if (result.outcome === 'authorize') {
+		showAuthorization(alertApi, result);
+	} else if (result.outcome === 'failed') {
+		alertApi.show(result.message, 'error');
 	}
-	return false;
+	return result.outcome !== 'ran';
 }
 
 async function saveBucket() {
@@ -236,27 +208,7 @@ function onDrop(e: DragEvent, targetId: string, placement: string) {
 	dropTargetId.value = null;
 	const sourceId = dragSourceId.value;
 	dragSourceId.value = null;
-	if (!sourceId || sourceId === targetId || !bucket.value?.widgets) return;
-
-	const widgets = bucket.value.widgets;
-	const sourceIdx = widgets.findIndex((w) => w.id === sourceId);
-	if (sourceIdx === -1) return;
-
-	const source = widgets.splice(sourceIdx, 1)[0];
-	source.placement = placement;
-
-	if (targetId === `+${placement}`) {
-		// Dropped on the "+" tab — append to end
-		widgets.push(source);
-	} else {
-		const targetIdx = widgets.findIndex((w) => w.id === targetId);
-		if (targetIdx === -1) {
-			widgets.push(source);
-		} else {
-			widgets.splice(targetIdx, 0, source);
-		}
-	}
-
+	if (!sourceId || !bucket.value?.widgets || !moveWidget(bucket.value.widgets, sourceId, targetId, placement)) return;
 	activeTabs.value[placement] = sourceId;
 	setDirty();
 }

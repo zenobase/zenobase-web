@@ -6,6 +6,7 @@ import { type DashboardApi, dashboardKey } from '../composables/useDashboard';
 import { GOOGLE_MAPS_MAP_ID, loadGoogleMaps } from '../composables/useGoogleMaps';
 import { useWidgetData } from '../composables/useWidgetData';
 import { BRAND_ORANGE_RGB } from '../plugins/vuetify';
+import { boundsFilter, parseBounds, searchPoints } from './geo';
 
 let maps: typeof google.maps;
 
@@ -43,10 +44,10 @@ function toBounds(result: Partial<GeoBounds>): google.maps.LatLngBounds {
 function drawConstraintBounds(constraints: Array<{ value: string }>, lineColor: string) {
 	if (!map) return;
 	constraints.forEach((constraint) => {
-		const c = constraint.value.split(',');
-		if (c.length === 4) {
-			const sw = new maps.LatLng(parseFloat(c[0]), parseFloat(c[1]));
-			const ne = new maps.LatLng(parseFloat(c[2]), parseFloat(c[3]));
+		const c = parseBounds(constraint.value);
+		if (c) {
+			const sw = new maps.LatLng(c[0], c[1]);
+			const ne = new maps.LatLng(c[2], c[3]);
 			new maps.Rectangle({
 				strokeColor: lineColor,
 				strokeOpacity: 0.8,
@@ -78,30 +79,15 @@ function createFilterControl(): HTMLElement {
 	return parent;
 }
 
-function getFilter(): string | undefined {
-	let filter = props.settings.filter;
-	if (bounds && !bounds.isEmpty()) {
-		filter = filter ? filter + '|' : '';
-		filter += 'location:' + [bounds.getSouthWest().lat(), bounds.getSouthWest().lng(), bounds.getNorthEast().lat(), bounds.getNorthEast().lng()].join(',');
-	}
-	return filter;
-}
-
 async function refreshPoints() {
 	const pointsParams: MapParams & { field: string; factor: number } = {
 		id: props.settings.id,
 		type: 'map',
 		field: 'location',
 		factor,
-		filter: getFilter(),
+		filter: boundsFilter(props.settings.filter, bounds),
 	};
-	const requests: Promise<SearchResult>[] = [dashboard.search([pointsParams])];
-	if (dashboard.constraintsB.value.length > 0) {
-		requests.push(dashboard.searchB([pointsParams]));
-	}
-	const responses = await Promise.all(requests);
-	const points = (responses[0][props.settings.id] as MapPoint[]) || [];
-	const pointsB = (responses[1]?.[props.settings.id] as MapPoint[]) || [];
+	const [points, pointsB] = await searchPoints<MapPoint>(dashboard, pointsParams);
 	addPoints(points, pointsB);
 }
 
