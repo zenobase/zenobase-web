@@ -10,6 +10,7 @@ import { type AuthApi, authKey } from '../composables/useAuth';
 import { SUPPORT_EMAIL } from '../constants';
 import { formatDuration } from '../utils/eventFormatter';
 import { formatAge } from '../utils/formatAge';
+import { decodeJwtExp } from '../utils/jwt';
 
 const auth = inject<AuthApi>(authKey)!;
 const alertApi = inject<AlertApi>(alertKey)!;
@@ -30,16 +31,7 @@ const currentToken = ref<string | null>(null);
 onMounted(async () => {
 	currentToken.value = await auth.getToken();
 });
-const tokenExpiry = computed(() => {
-	const token = currentToken.value;
-	if (!token) return null;
-	try {
-		const payload = JSON.parse(atob(token.split('.')[1]));
-		return typeof payload.exp === 'number' ? new Date(payload.exp * 1000) : null;
-	} catch {
-		return null;
-	}
-});
+const tokenExpiry = computed(() => (currentToken.value ? decodeJwtExp(currentToken.value) : null));
 const tokenExpiryLabel = computed(() => {
 	const exp = tokenExpiry.value;
 	if (!exp) return '';
