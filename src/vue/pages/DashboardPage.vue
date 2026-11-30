@@ -75,6 +75,12 @@ async function run() {
 			if (await runTask(task['@id'])) break;
 		}
 		setTimeout(() => { dashboard.refresh(); reloadBuckets(); }, 1000);
+	} catch (e) {
+		if (e instanceof ApiError && e.status < 500) {
+			alertApi.show("Couldn't refresh this bucket's tasks.", 'error');
+		} else {
+			alertApi.show("Couldn't refresh this bucket's tasks. Try again later or contact support.", 'error');
+		}
 	} finally {
 		loading.value = false;
 	}
