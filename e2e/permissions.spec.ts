@@ -7,7 +7,7 @@ async function expectReadOnly(page: Page) {
 	await expect(page.locator('.event-row').first()).toBeVisible();
 	await expect(page.getByTitle('Refresh')).toHaveCount(0);
 	await expect(page.getByTitle('Create Event...')).toHaveCount(0);
-	await expect(page.getByRole('tab', { name: 'Add...' })).toHaveCount(0);
+	await expect(page.getByRole('tab', { name: 'Add widget...' })).toHaveCount(0);
 	await expect(page.locator('.tab-settings-icon')).toHaveCount(0);
 	await page.locator('.event-row').first().hover();
 	await expect(page.locator('.event-row').first().getByTitle('Edit')).toHaveCount(0);

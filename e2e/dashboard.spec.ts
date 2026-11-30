@@ -65,7 +65,7 @@ test.describe('editing widgets', () => {
 
 	test('adds a widget', async ({ page }) => {
 		await page.goto('/#/buckets/b1/');
-		await page.locator('.widget-panel').first().getByRole('tab', { name: 'Add...' }).click();
+		await page.locator('.widget-panel').first().getByRole('tab', { name: 'Add widget...' }).click();
 		await page.getByRole('dialog').getByText('Ratings', { exact: true }).click();
 		const settings = page.getByRole('dialog').filter({ hasText: 'Ratings Settings' });
 		await settings.getByRole('textbox', { name: 'Title' }).fill('Quality');
