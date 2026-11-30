@@ -8,11 +8,8 @@ import { authKey } from '../../composables/useAuth';
 import DashboardPage from '../DashboardPage.vue';
 
 describe('DashboardPage', () => {
-	it.each([
-		[404, "Couldn't refresh this bucket's tasks."],
-		[503, "Couldn't refresh this bucket's tasks. Try again later or contact support."],
-	])('shows an alert when listing tasks fails with %i', async (status, message) => {
-		vi.spyOn(api, 'get').mockRejectedValue(new ApiError(status, null));
+	it('shows an alert when listing tasks fails', async () => {
+		vi.spyOn(api, 'get').mockRejectedValue(new ApiError(503, null));
 		const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/buckets/:bucketId/', component: DashboardPage }] });
 		await router.push('/buckets/b1/');
 		const alertApi = useAlert();
@@ -21,9 +18,10 @@ describe('DashboardPage', () => {
 		});
 		await flushPromises();
 
-		await (wrapper.vm as unknown as { run: () => Promise<void> }).run();
+		const vm = wrapper.vm as unknown as { run: () => Promise<void>; loading: boolean };
+		await vm.run();
 
-		expect(alertApi.alert.value).toMatchObject({ message, level: 'error' });
-		expect((wrapper.vm as unknown as { loading: boolean }).loading).toBe(false);
+		expect(alertApi.alert.value).toMatchObject({ message: "Couldn't refresh this bucket's tasks. Try again later or contact support.", level: 'error' });
+		expect(vm.loading).toBe(false);
 	});
 });

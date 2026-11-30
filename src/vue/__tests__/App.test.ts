@@ -31,9 +31,7 @@ describe('App', () => {
 		});
 		expect(wrapper.exists()).toBe(true);
 	});
-});
 
-describe('App bucket list', () => {
 	it('replaces rather than appends the list when reloading after "Load more"', async () => {
 		const page = (offset: number) => Array.from({ length: offset ? 5 : 10 }, (_, i) => ({ '@id': `b${offset + i}`, label: `B${offset + i}` }));
 		const get = vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
@@ -51,10 +49,11 @@ describe('App bucket list', () => {
 		await router.push('/other');
 		const wrapper = mount(App, { global: { plugins: [router, vuetify] } });
 		const vm = wrapper.vm as unknown as { auth: AuthApi; buckets: unknown[]; loadMore: () => void };
-		await flushPromises(); // let the initial whoami settle, signed out
+		await flushPromises();
 		vm.auth.user.value = { '@id': 'u1' } as User;
 		await flushPromises();
 		vm.loadMore();
+		vm.loadMore(); // a double click must not fetch the same page twice
 		await flushPromises();
 		expect(vm.buckets).toHaveLength(15);
 
