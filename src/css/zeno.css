@@ -75,7 +75,7 @@ abbr {
 	font-size: 1rem !important;
 }
 
-/* Disable tab animations — hide the sliding indicator, use an inset shadow instead (a border would shift the selected tab's content) */
+/* Disable tab animations — hide the sliding indicator, underline with an inset shadow */
 .v-tab__slider {
 	display: none !important;
 }
@@ -89,10 +89,7 @@ abbr {
 	opacity: 0.5;
 }
 
-.tab-settings-icon:hover {
-	opacity: 1;
-}
-
+.tab-settings-icon:hover,
 .v-tab:hover .add-widget-icon,
 .v-tab:focus-visible .add-widget-icon {
 	opacity: 1;
