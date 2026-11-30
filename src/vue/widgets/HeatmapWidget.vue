@@ -237,10 +237,7 @@ async function update(result: SearchResult, resultB?: SearchResult) {
 	nextTick(drawMap);
 }
 
-/** Releases the overlay's deck.gl instance (and its WebGL context) and the map's constraint outlines. */
-function clearMap() {
-	overlay?.finalize();
-	overlay = null;
+function clearConstraintRectangles() {
 	constraintRectangles.forEach((rectangle) => {
 		rectangle.setMap(null);
 	});
@@ -248,7 +245,10 @@ function clearMap() {
 }
 
 function init() {
-	clearMap();
+	// Finalizing releases deck.gl's WebGL context.
+	overlay?.finalize();
+	overlay = null;
+	clearConstraintRectangles();
 	map = null;
 	bounds = null;
 	boundsB = null;
@@ -259,7 +259,8 @@ function init() {
 
 onBeforeUnmount(() => {
 	if (boundsUpdateTimeout) clearTimeout(boundsUpdateTimeout);
-	clearMap();
+	overlay?.finalize();
+	clearConstraintRectangles();
 });
 
 const { failed } = useWidgetData(dashboard, toRef(props, 'active'), params, { init, update });

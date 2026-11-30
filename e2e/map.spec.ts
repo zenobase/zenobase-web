@@ -43,7 +43,7 @@ test('map draws a B series', async ({ page }) => {
 	expect(await fittedBounds(page)).toEqual(boundsAB);
 });
 
-test('heatmap draws each location, and a B series', async ({ page }) => {
+test('heatmap draws each location, and a B series', async ({ page, backend }) => {
 	await page.goto('/#/buckets/b1/');
 	await openWidget(page, 'Heatmap');
 	const map = page.locator('#heatmap-map');
@@ -54,17 +54,11 @@ test('heatmap draws each location, and a B series', async ({ page }) => {
 	await openWidget(page, 'Heatmap');
 	await expect.poll(() => seriesAt(page, map, [...locationsA, locationB])).toEqual(['A', 'A', 'A', 'B']);
 	expect(await fittedBounds(page)).toEqual(boundsAB);
-});
 
-test('heatmap clears its points when the visible area has none', async ({ page, backend }) => {
-	await page.goto('/#/buckets/b1/');
-	await openWidget(page, 'Heatmap');
-	const map = page.locator('#heatmap-map');
-	await expect.poll(() => seriesAt(page, map, locationsA)).toEqual(['A', 'A', 'A']);
-
-	backend.on('GET', '/buckets/b1/', (_request, url) => search(url, { ...searchResults, 'heatmap:heatmap': [] }));
+	// Panning to an area without points clears both series.
+	backend.on('GET', '/buckets/b1/', (_request, url) => search(url, { total: 0, 'heatmap:heatmap': [] }));
 	await pan(page);
-	await expect.poll(() => seriesAt(page, map, locationsA)).toEqual([null, null, null]);
+	await expect.poll(() => seriesAt(page, map, [...locationsA, locationB])).toEqual([null, null, null, null]);
 });
 
 for (const label of ['Map', 'Heatmap']) {
