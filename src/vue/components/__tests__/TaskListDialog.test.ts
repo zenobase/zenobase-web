@@ -29,7 +29,6 @@ async function open() {
 describe('TaskListDialog', () => {
 	afterEach(() => {
 		vi.useRealTimers();
-		localStorage.clear();
 	});
 
 	it('pages through the tasks', async () => {
@@ -85,36 +84,25 @@ describe('TaskListDialog', () => {
 		expect(vm.tasks?.map((t) => t['@id'])).toEqual(['t2']);
 	});
 
-	it('asks for authorization when the task needs new credentials', async () => {
+	it('offers to authorize a task, and reports the run once the list reloads', async () => {
 		const { wrapper, vm, alertApi, get } = await open();
-		get.mockResolvedValueOnce(apiResponse({ '@id': 't1', type: 'withings-steps' }, { 'X-Credentials': 'withings' }));
-		const post = vi.spyOn(api, 'post').mockResolvedValue(apiResponse({ '@id': 'c1', authorizationUrl: 'https://withings.example/auth' }));
+		get.mockResolvedValueOnce(apiResponse({ '@id': 't1', type: 'lastfm-tracks' }, { Link: '<https://last.example/auth>' }));
 
 		await vm.runTask('t1');
 
-		expect(post).toHaveBeenCalledWith('/credentials/', { type: 'withings' });
-		expect(localStorage.getItem('credentials')).toBe('c1');
-		expect(alertApi.alert.value).toMatchObject({ message: 'withings requires authorization', action: { label: 'Authorize', url: 'https://withings.example/auth' } });
+		expect(alertApi.alert.value).toMatchObject({ message: 'lastfm-tracks requires authorization', action: { label: 'Authorize', url: 'https://last.example/auth' } });
 		expect(wrapper.emitted('task-ran')).toBeUndefined();
 		vi.advanceTimersByTime(1000);
 		expect(wrapper.emitted('task-ran')).toHaveLength(1);
 	});
 
-	it('shows why a run failed', async () => {
+	it('shows why a run failed until a later run succeeds', async () => {
 		const { vm, get } = await open();
 		get.mockRejectedValueOnce(new ApiError(403, null));
-
 		await vm.runTask('t1');
-
 		expect(vm.message).toBe("Couldn't refresh a task. Insufficient quota?");
-	});
 
-	it('clears an earlier run error when a later run succeeds', async () => {
-		const { vm, get } = await open();
-		get.mockRejectedValueOnce(new ApiError(409, null));
-		await vm.runTask('t1');
 		get.mockResolvedValueOnce(apiResponse({ '@id': 't1', type: 'withings-steps' }));
-
 		await vm.runTask('t1');
 
 		expect(vm.message).toBe('');

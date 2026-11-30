@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
+import type { AuthClient } from '../authClient';
 
 const auth0 = {
 	isLoading: ref(false),
@@ -11,12 +12,15 @@ const auth0 = {
 
 vi.mock('@auth0/auth0-vue', () => ({ useAuth0: () => auth0 }));
 
-async function client() {
+let c: AuthClient;
+
+beforeAll(async () => {
+	// The Auth0 domain is read when the module loads, so import it fresh with a non-local one.
 	vi.stubEnv('VITE_AUTH0_DOMAIN', 'example.auth0.com');
 	vi.resetModules();
 	const { useAuthClient } = await import('../authClient');
-	return useAuthClient();
-}
+	c = useAuthClient();
+});
 
 beforeEach(() => {
 	auth0.isLoading.value = false;
@@ -26,7 +30,6 @@ beforeEach(() => {
 describe('Auth0 adapter', () => {
 	it('waits for Auth0 to finish loading', async () => {
 		auth0.isLoading.value = true;
-		const c = await client();
 		let done = false;
 		const result = c.isAuthenticated().then((v) => {
 			done = true;
@@ -41,8 +44,6 @@ describe('Auth0 adapter', () => {
 	});
 
 	it('maps ignoreCache to cacheMode off', async () => {
-		const c = await client();
-
 		expect(await c.getTokenSilently()).toBe('t1');
 		await c.getTokenSilently({ ignoreCache: true });
 
@@ -51,14 +52,11 @@ describe('Auth0 adapter', () => {
 
 	it('rejects an empty token', async () => {
 		auth0.getAccessTokenSilently.mockResolvedValue('');
-		const c = await client();
 
 		await expect(c.getTokenSilently()).rejects.toThrow('No access token');
 	});
 
 	it('passes screen_hint only when given', async () => {
-		const c = await client();
-
 		await c.loginWithRedirect();
 		await c.loginWithRedirect({ screen_hint: 'signup' });
 

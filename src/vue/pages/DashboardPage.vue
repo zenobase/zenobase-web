@@ -22,7 +22,7 @@ import { type AuthApi, authKey } from '../composables/useAuth';
 import { reloadBucketsKey } from '../composables/useBuckets';
 import { dashboardKey, useDashboard } from '../composables/useDashboard';
 import { moveWidget } from '../utils/moveWidget';
-import { runTask as runTaskRequest } from '../utils/runTask';
+import { runTask as runTaskRequest, showAuthorization } from '../utils/runTask';
 import { SETTINGS_DIALOGS } from '../widgets';
 import CountWidget from '../widgets/CountWidget.vue';
 import GanttWidget from '../widgets/GanttWidget.vue';
@@ -87,7 +87,7 @@ async function run() {
 async function runTask(taskId: string): Promise<boolean> {
 	const result = await runTaskRequest(taskId);
 	if (result.outcome === 'authorize') {
-		alertApi.show(`${result.type} requires authorization`, 'error', '', { label: 'Authorize', url: result.url });
+		showAuthorization(alertApi, result);
 	} else if (result.outcome === 'failed') {
 		alertApi.show(result.message, 'error');
 	}

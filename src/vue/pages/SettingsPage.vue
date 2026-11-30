@@ -21,7 +21,7 @@ const settingsEmail = ref('');
 const settingsMessage = ref('');
 const quota = ref<{ used: number; limit: number } | null>(null);
 const emailDirty = computed(() => settingsEmail.value !== ((auth.user.value as (typeof auth.user.value) & { email?: string })?.email || ''));
-const quotaReset = computed(() => quotaResetLabel(new Date()));
+const quotaReset = quotaResetLabel(new Date());
 
 // API token
 const currentToken = ref<string | null>(null);

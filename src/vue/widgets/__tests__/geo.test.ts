@@ -21,11 +21,8 @@ describe('boundsFilter', () => {
 });
 
 describe('parseBounds', () => {
-	it('parses four coordinates', () => {
+	it('parses four coordinates, and nothing else', () => {
 		expect(parseBounds('47.3,8.5,47.4,8.6')).toEqual([47.3, 8.5, 47.4, 8.6]);
-	});
-
-	it('rejects anything else', () => {
 		expect(parseBounds('47.3,8.5')).toBeNull();
 	});
 });

@@ -69,16 +69,6 @@ describe('TimelineWidget', () => {
 		expect(names).toContain('count-B');
 	});
 
-	it('adds regression line when configured', async () => {
-		const { dashboard, capturedOptions } = mountWithStub({ ...settings, regression: 'linear' });
-		await feedData(dashboard, 'w1', mockData);
-		await flushPromises();
-
-		const series = (capturedOptions.value as Record<string, unknown>).series as Array<{ type: string; lineStyle?: { type: string } }>;
-		const regressionSeries = series.find((s) => s.lineStyle?.type === 'dotted');
-		expect(regressionSeries).toBeDefined();
-	});
-
 	it('adds B range bands for avg, leaving gaps where B has no value', async () => {
 		const { dashboard, allCapturedOptions } = mountWithStub({ ...settings, statistic: 'avg' });
 		const { avg: _, ...noAvg } = mockData[1];
@@ -95,7 +85,7 @@ describe('TimelineWidget', () => {
 		]);
 	});
 
-	it('adds a regression line for B too', async () => {
+	it('adds regression lines for A and B when configured', async () => {
 		const { dashboard, allCapturedOptions } = mountWithStub({ ...settings, regression: 'linear' });
 		await feedData(dashboard, 'w1', mockData, mockData.slice(0, 2));
 

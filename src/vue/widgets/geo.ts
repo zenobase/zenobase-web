@@ -1,4 +1,5 @@
 import type { BaseWidgetParams, SearchResult } from '../../types/search';
+import { Constraint } from '../../utils/constraint';
 import type { DashboardApi } from '../composables/useDashboard';
 import { toNumber } from './csv';
 
@@ -18,13 +19,14 @@ export function boundsFilter(filter: string | undefined, bounds: Bounds | null):
 	if (!bounds || bounds.isEmpty()) return filter;
 	const sw = bounds.getSouthWest();
 	const ne = bounds.getNorthEast();
-	return (filter ? filter + '|' : '') + 'location:' + [sw.lat(), sw.lng(), ne.lat(), ne.lng()].join(',');
+	const location = new Constraint('location', [sw.lat(), sw.lng(), ne.lat(), ne.lng()].join(','));
+	return filter ? `${filter}|${location}` : String(location);
 }
 
 /** Parses a `lat_min,lon_min,lat_max,lon_max` location constraint. */
 export function parseBounds(value: string): [number, number, number, number] | null {
-	const c = value.split(',');
-	return c.length === 4 ? [parseFloat(c[0]), parseFloat(c[1]), parseFloat(c[2]), parseFloat(c[3])] : null;
+	const c = value.split(',').map(parseFloat);
+	return c.length === 4 ? (c as [number, number, number, number]) : null;
 }
 
 /** Searches A, and B when there are B constraints, returning the widget's points from each. */

@@ -30,7 +30,9 @@ const bucket = (overrides: Partial<Bucket> = {}): Bucket => ({
 	...overrides,
 });
 
-async function mountPage(get: (url: string) => Promise<unknown> = (url) => Promise.resolve(apiResponse(url === '/buckets/b1' ? bucket() : {})), userId: string | null = 'u1') {
+const bucketWith = (b: Bucket) => (url: string) => Promise.resolve(apiResponse(url === '/buckets/b1' ? b : {}));
+
+async function mountPage(get: (url: string) => Promise<unknown> = bucketWith(bucket()), userId: string | null = 'u1') {
 	vi.spyOn(api, 'get').mockImplementation(get as never);
 	const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/buckets/:bucketId/', component: DashboardPage }] });
 	await router.push('/buckets/b1/');
@@ -42,8 +44,6 @@ async function mountPage(get: (url: string) => Promise<unknown> = (url) => Promi
 	await flushPromises();
 	return { vm: wrapper.vm as unknown as DashboardPageState, alertApi };
 }
-
-const bucketWith = (b: Bucket) => (url: string) => Promise.resolve(apiResponse(url === '/buckets/b1' ? b : {}));
 
 describe('DashboardPage', () => {
 	it.each([
@@ -77,16 +77,11 @@ describe('DashboardPage', () => {
 		['a viewer', 'u1', { roles: [{ principal: 'u1', role: 'viewer' }] }, false, false],
 		['another user', 'u2', {}, false, false],
 		['an owner of an archived bucket', 'u1', { archived: true }, true, false],
+		['a signed out user', null, {}, false, false],
 	])('lets %s manage (%s) and edit', async (_, userId, overrides, canManage, editable) => {
 		const { vm } = await mountPage(bucketWith(bucket(overrides as Partial<Bucket>)), userId);
 
 		expect([vm.canManage, vm.editable]).toEqual([canManage, editable]);
-	});
-
-	it('denies a signed out user', async () => {
-		const { vm } = await mountPage(undefined, null);
-
-		expect(vm.canManage).toBe(false);
 	});
 
 	it('leaves out widgets of an unknown type', async () => {

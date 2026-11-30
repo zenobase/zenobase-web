@@ -1,8 +1,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import type { CountParams } from '../../../types/search';
 import CountWidget from '../CountWidget.vue';
-import { feedData, mountWidget } from './helpers';
+import { feedData, mountWidget, searchOffsets } from './helpers';
 
 describe('CountWidget', () => {
 	const settings = { id: 'w1', field: 'tag', limit: 10, order: 'count' };
@@ -41,7 +40,6 @@ describe('CountWidget', () => {
 		const terms = (...labels: string[]) => labels.map((label) => ({ label, count: 1 }));
 		await feedData(dashboard, 'w1', terms('a', 'b', 'c'));
 		const button = (title: string) => wrapper.find(`button[title="${title}"]`);
-		const offsets = () => vi.mocked(dashboard.search).mock.calls.map(([[p]]) => (p as CountParams).offset);
 
 		expect(wrapper.findAll('tbody tr')).toHaveLength(2);
 		expect(button('Previous').attributes('disabled')).toBeDefined();
@@ -55,6 +53,6 @@ describe('CountWidget', () => {
 
 		await button('Previous').trigger('click');
 
-		expect(offsets()).toEqual([0, 2, 0]);
+		expect(searchOffsets(dashboard)).toEqual([0, 2, 0]);
 	});
 });

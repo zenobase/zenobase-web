@@ -1,8 +1,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ListParams } from '../../../types/search';
 import ListWidget from '../ListWidget.vue';
-import { mountWidget } from './helpers';
+import { mountWidget, searchOffsets } from './helpers';
 
 vi.mock('../../utils/userNames', () => ({
 	resolveUserNames: vi.fn().mockResolvedValue(undefined),
@@ -49,7 +48,6 @@ describe('ListWidget', () => {
 		const page = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ '@id': `e${from + i}`, tag: 't' }));
 		await feedListData(dashboard, page(1, 5), 12);
 		const button = (title: string) => wrapper.find(`button[title="${title}"]`);
-		const offsets = () => vi.mocked(dashboard.search).mock.calls.map(([[p]]) => (p as ListParams).offset);
 
 		expect(wrapper.text()).toContain('1–5 of 12');
 		expect(button('Previous').attributes('disabled')).toBeDefined();
@@ -66,7 +64,7 @@ describe('ListWidget', () => {
 
 		await button('Previous').trigger('click');
 
-		expect(offsets()).toEqual([0, 5, 10, 5]);
+		expect(searchOffsets(dashboard)).toEqual([0, 5, 10, 5]);
 	});
 
 	it('matches snapshot', async () => {

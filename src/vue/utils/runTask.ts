@@ -1,4 +1,5 @@
 import api, { ApiError } from '../api';
+import type { AlertApi } from '../composables/useAlert';
 
 export type TaskRunResult =
 	/** The task ran without needing authorization. */
@@ -42,4 +43,9 @@ async function createCredentials(type: string): Promise<TaskRunResult> {
 	} catch {
 		return { outcome: 'failed', message: "Can't create credentials." };
 	}
+}
+
+/** Offers to authorize a task's data source from the alert bar. */
+export function showAuthorization(alertApi: AlertApi, { type, url }: { type: string; url: string }) {
+	alertApi.show(`${type} requires authorization`, 'error', '', { label: 'Authorize', url });
 }

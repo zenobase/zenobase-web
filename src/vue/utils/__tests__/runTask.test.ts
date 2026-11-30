@@ -8,8 +8,8 @@ const task = (headers: Record<string, string> = {}) => vi.spyOn(api, 'get').mock
 afterEach(() => localStorage.clear());
 
 describe('runTask', () => {
-	it('reports a plain run', async () => {
-		const get = task();
+	it.each([[{}], [{ Link: 'rel="authorize"' }]])('reports a plain run with headers %j', async (headers) => {
+		const get = task(headers);
 
 		expect(await runTask('t1')).toEqual({ outcome: 'ran' });
 		expect(get).toHaveBeenCalledWith('/tasks/t1');
@@ -19,12 +19,6 @@ describe('runTask', () => {
 		task({ Link: '<https://last.example/auth>; rel="authorize"' });
 
 		expect(await runTask('t1')).toEqual({ outcome: 'authorize', type: 'withings-steps', url: 'https://last.example/auth' });
-	});
-
-	it('ignores a Link header without a URL', async () => {
-		task({ Link: 'rel="authorize"' });
-
-		expect(await runTask('t1')).toEqual({ outcome: 'ran' });
 	});
 
 	it('creates credentials and remembers their id for the callback', async () => {

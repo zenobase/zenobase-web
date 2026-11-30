@@ -5,7 +5,7 @@ import { param } from '../../utils/helpers';
 import api from '../api';
 import { type AlertApi, alertKey } from '../composables/useAlert';
 import { formatAge } from '../utils/formatAge';
-import { runTask as runTaskRequest } from '../utils/runTask';
+import { runTask as runTaskRequest, showAuthorization } from '../utils/runTask';
 import LoadingState from './LoadingState.vue';
 
 const props = defineProps<{
@@ -99,7 +99,7 @@ async function runTask(taskId: string) {
 	message.value = '';
 	const result = await runTaskRequest(taskId);
 	if (result.outcome === 'authorize') {
-		alertApi.show(`${result.type} requires authorization`, 'error', '', { label: 'Authorize', url: result.url });
+		showAuthorization(alertApi, result);
 	} else if (result.outcome === 'failed') {
 		message.value = result.message;
 	}

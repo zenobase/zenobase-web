@@ -63,17 +63,15 @@ describe('App', () => {
 		expect(vm.buckets).toHaveLength(10);
 	});
 
-	it.each([
-		['', true],
-		['tag:sleep|rating:[3..5]', true],
-		['tag:sleep|sleep', false],
-	])('validates the view filter %j', async (filter, valid) => {
+	it('validates the view filter', () => {
 		const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] });
 		const wrapper = mount(App, { global: { plugins: [router, vuetify] } });
 		const vm = wrapper.vm as unknown as { createViewFilter: string; createViewFilterValid: boolean };
+		const valid = (filter: string) => {
+			vm.createViewFilter = filter;
+			return vm.createViewFilterValid;
+		};
 
-		vm.createViewFilter = filter;
-
-		expect(vm.createViewFilterValid).toBe(valid);
+		expect([valid(''), valid('tag:sleep|rating:[3..5]'), valid('tag:sleep|sleep')]).toEqual([true, true, false]);
 	});
 });
