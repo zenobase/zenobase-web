@@ -1,3 +1,4 @@
+import { BLUE, findPixels } from './canvas';
 import { expect, openWidget, sentBody, test } from './fixtures';
 import bucket from './fixtures/bucket.json' with { type: 'json' };
 import searchResults from './fixtures/search.json' with { type: 'json' };
@@ -31,6 +32,16 @@ test('filters the dashboard by clicking a term', async ({ page }) => {
 	await expect(page.locator('.dashboard-summary')).toContainText('nap');
 });
 
+test('filters the dashboard by clicking a chart bar', async ({ page }) => {
+	await page.goto('/#/buckets/b1/');
+	const { content } = await openWidget(page, 'Histogram');
+	const canvas = content.locator('canvas').first();
+	await expect.poll(() => findPixels(canvas, BLUE, 1)).toHaveLength(1);
+	const bar = await findPixels(canvas, BLUE);
+	await canvas.click({ position: bar[Math.floor(bar.length / 2)] });
+	await expect(page).toHaveURL(/[?&]q=duration:/);
+});
+
 test('saves changed widget settings', async ({ page, backend }) => {
 	backend.on('PUT', '/buckets/b1', { headers: { 'X-Command-ID': 'c1' } });
 	await page.goto('/#/buckets/b1/');
@@ -45,4 +56,55 @@ test('saves changed widget settings', async ({ page, backend }) => {
 	const saved = await sentBody(page, 'PUT', () => page.getByRole('alert').getByText('Save', { exact: true }).click());
 	expect(saved.widgets.find((w: { id: string }) => w.id === 'count')).toMatchObject({ label: 'Tags', field: 'tag' });
 	await expect(page.getByText('Saved settings.')).toBeVisible();
+});
+
+test.describe('editing widgets', () => {
+	test.beforeEach(async ({ backend }) => {
+		backend.on('PUT', '/buckets/b1', { headers: { 'X-Command-ID': 'c1' } });
+	});
+
+	test('adds a widget', async ({ page }) => {
+		await page.goto('/#/buckets/b1/');
+		await page.locator('.widget-panel').first().getByRole('tab', { name: 'Add...' }).click();
+		await page.getByRole('dialog').getByText('Ratings', { exact: true }).click();
+		const settings = page.getByRole('dialog').filter({ hasText: 'Ratings Settings' });
+		await settings.getByRole('textbox', { name: 'Title' }).fill('Quality');
+		await settings.getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByRole('tab').filter({ hasText: 'Quality' })).toBeVisible();
+
+		const saved = await sentBody(page, 'PUT', () => page.getByRole('alert').getByText('Save', { exact: true }).click());
+		expect(saved.widgets).toHaveLength(bucket.widgets.length + 1);
+		expect(saved.widgets.at(-1)).toMatchObject({ type: 'ratings', label: 'Quality', placement: 'top' });
+	});
+
+	test('removes a widget', async ({ page }) => {
+		await page.goto('/#/buckets/b1/');
+		const { tab } = await openWidget(page, 'Polar');
+		await tab.getByTitle('Settings...').click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
+		await expect(page.getByRole('tab').filter({ hasText: 'Polar' })).toHaveCount(0);
+
+		const saved = await sentBody(page, 'PUT', () => page.getByRole('alert').getByText('Save', { exact: true }).click());
+		expect(saved.widgets.map((w: { id: string }) => w.id)).not.toContain('polar');
+	});
+
+	test('reverts unsaved changes', async ({ page }) => {
+		await page.goto('/#/buckets/b1/');
+		const { tab } = await openWidget(page, 'Polar');
+		await tab.getByTitle('Settings...').click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
+		await page.getByRole('alert').getByText('revert', { exact: true }).click();
+		await expect(page.getByRole('tab').filter({ hasText: 'Polar' })).toBeVisible();
+		await expect(page.getByRole('alert')).toHaveCount(0);
+	});
+
+	test("doesn't remove the last widget", async ({ page, backend }) => {
+		backend.on('GET', '/buckets/b1', { body: { ...bucket, widgets: bucket.widgets.slice(0, 1) } });
+		await page.goto('/#/buckets/b1/');
+		const { tab } = await openWidget(page, 'List');
+		await tab.getByTitle('Settings...').click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
+		await expect(page.getByText('Cannot remove the last widget.')).toBeVisible();
+		await expect(page.getByRole('tab').filter({ hasText: 'List' })).toBeVisible();
+	});
 });

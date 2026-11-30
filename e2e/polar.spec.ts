@@ -1,9 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
+import { BLUE, ORANGE } from './canvas';
 import { expect, test } from './fixtures';
 import bucket from './fixtures/bucket.json' with { type: 'json' };
-
-const BLUE = [59, 134, 198];
-const ORANGE = [204, 102, 0];
 
 /** 24 hourly bins, equal counts in the three around `peak`, so the circular mean is `peak`. */
 function hours(peak: number) {

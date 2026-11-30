@@ -1,9 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
+import { BLUE, findPixels, ORANGE } from './canvas';
 import { expect, openWidget, search, test } from './fixtures';
 import searchResults from './fixtures/search.json' with { type: 'json' };
-
-const BLUE = [59, 134, 198];
-const ORANGE = [204, 102, 0];
 
 // Widgets that draw a B series; map and heatmap also do, but need Google Maps.
 const COMPARE_WIDGETS = ['Histogram', 'Timeline', 'Polar', 'Scatter Plot'];
@@ -31,22 +29,8 @@ async function compareNapToAll(page: Page) {
 	await expect(page).toHaveURL(/[?&]r=tag:nap/);
 }
 
-/** Number of canvas pixels in the given colour (any alpha, so translucent bars count too). */
-async function pixelsOf(content: Locator, [r, g, b]: number[]): Promise<number> {
-	return content
-		.locator('canvas')
-		.first()
-		.evaluate(
-			(el: HTMLCanvasElement, [r, g, b]) => {
-				const data = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data;
-				let n = 0;
-				for (let i = 0; i < data.length; i += 4) {
-					if (data[i + 3] > 0 && Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) <= 60) n++;
-				}
-				return n;
-			},
-			[r, g, b],
-		);
+async function pixelsOf(content: Locator, color: number[]): Promise<number> {
+	return (await findPixels(content.locator('canvas').first(), color)).length;
 }
 
 test('applies, compares, edits and swaps A/B constraints', async ({ page }) => {
