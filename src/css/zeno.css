@@ -98,14 +98,6 @@ abbr {
 	opacity: 1;
 }
 
-.create-badge .v-badge__badge {
-	height: 11px;
-	min-width: 11px;
-	padding: 0;
-	font-size: 12px;
-	inset: auto auto -3px calc(100% - 7px) !important;
-}
-
 /* Drag & Drop on tabs */
 .v-tab.drop {
 	background-color: rgba(var(--v-theme-primary), 0.08);

@@ -358,9 +358,7 @@ watch(
 						<v-menu>
 							<template v-slot:activator="{ props }">
 								<v-btn icon size="x-small" variant="text" v-bind="props" title="Create...">
-									<v-badge icon="mdi-plus-thick" color="surface" location="bottom end" class="create-badge">
-										<v-icon icon="mdi-view-dashboard" />
-									</v-badge>
+									<v-icon icon="mdi-view-grid-plus-outline" />
 								</v-btn>
 							</template>
 							<v-list density="compact">
@@ -381,7 +379,7 @@ watch(
 					:key="b['@id']"
 					:to="`/buckets/${b['@id']}/`"
 					:class="{ 'bucket-archived': b.archived }"
-					:prepend-icon="b.aliases?.length ? 'mdi-view-dashboard-outline' : 'mdi-view-dashboard'"
+					:prepend-icon="b.aliases?.length ? 'mdi-view-grid' : 'mdi-view-grid-outline'"
 				>
 					<v-list-item-title class="font-weight-bold">{{ b.label }}</v-list-item-title>
 					<template v-slot:append>
