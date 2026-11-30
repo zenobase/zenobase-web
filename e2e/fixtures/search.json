@@ -18,5 +18,13 @@
 	],
 	"scoreboard": [{ "label": "sleep", "count": 2, "avg": 27000000 }, { "label": "nap", "count": 1, "avg": 1800000 }],
 	"scatterplot": [[28800000, 80], [25200000, 60], [1800000, 100]],
-	"ratings": [{ "from": 60, "to": 80, "count": 1 }, { "from": 80, "to": 100, "count": 2 }]
+	"ratings": [{ "from": 60, "to": 80, "count": 1 }, { "from": 80, "to": 100, "count": 2 }],
+	"map": { "lat_min": 45.52, "lon_min": -123.12, "lat_max": 49.28, "lon_max": -122.33 },
+	"map:map": [
+		{ "lat": 47.61, "lon": -122.33, "count": 2, "lat_min": 47.6, "lat_max": 47.62, "lon_min": -122.34, "lon_max": -122.32 },
+		{ "lat": 45.52, "lon": -122.68, "count": 1, "lat_min": 45.51, "lat_max": 45.53, "lon_min": -122.69, "lon_max": -122.67 },
+		{ "lat": 49.28, "lon": -123.12, "count": 1, "lat_min": 49.27, "lat_max": 49.29, "lon_min": -123.13, "lon_max": -123.11 }
+	],
+	"heatmap": { "lat_min": 45.52, "lon_min": -123.12, "lat_max": 49.28, "lon_max": -122.33 },
+	"heatmap:heatmap": [{ "lat": 47.61, "lon": -122.33, "count": 2 }, { "lat": 45.52, "lon": -122.68, "count": 1 }, { "lat": 49.28, "lon": -123.12, "count": 1 }]
 }

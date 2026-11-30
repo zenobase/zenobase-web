@@ -2,10 +2,13 @@ import { BLUE, findPixels } from './canvas';
 import { expect, openWidget, sentBody, test } from './fixtures';
 import bucket from './fixtures/bucket.json' with { type: 'json' };
 import searchResults from './fixtures/search.json' with { type: 'json' };
+import { stubGoogleMaps } from './googleMaps';
 
 const ECHARTS_WIDGETS = new Set(['histogram', 'timeline', 'polar', 'scatterplot']);
+const MAP_WIDGETS = new Set(['map', 'heatmap']);
 
-test('renders every widget type', async ({ page }) => {
+test('renders every widget type', async ({ page, context }) => {
+	await stubGoogleMaps(context);
 	await page.goto('/#/buckets/b1/');
 
 	for (const widget of bucket.widgets) {
@@ -13,6 +16,8 @@ test('renders every widget type', async ({ page }) => {
 		await expect(content.locator('.loading-state'), widget.type).toHaveCount(0);
 		if (ECHARTS_WIDGETS.has(widget.type)) {
 			await expect(content.locator('canvas').first(), widget.type).toBeVisible();
+		} else if (MAP_WIDGETS.has(widget.type)) {
+			await expect(content.locator(`[id="${widget.id}-map"]`), widget.type).toBeVisible();
 		} else {
 			// Table widgets render one row per fixture entry.
 			const entries = searchResults[widget.id as keyof typeof searchResults] as unknown[];
@@ -107,7 +112,7 @@ test.describe('editing widgets', () => {
 
 		const saved = await sentBody(page, 'PUT', () => page.getByRole('alert').getByText('Save', { exact: true }).click());
 		const placedRight = saved.widgets.filter((w: { placement: string }) => w.placement === 'right').map((w: { id: string }) => w.id);
-		expect(placedRight).toEqual(['count', 'scoreboard', 'scatterplot', 'ratings']);
+		expect(placedRight).toEqual(['count', 'scoreboard', 'scatterplot', 'ratings', 'map', 'heatmap']);
 	});
 
 	test("doesn't remove the last widget", async ({ page, backend }) => {
