@@ -358,7 +358,7 @@ watch(
 						<v-menu>
 							<template v-slot:activator="{ props }">
 								<v-btn icon size="x-small" variant="text" v-bind="props" title="Create...">
-									<v-icon icon="mdi-view-grid-plus-outline" />
+									<v-icon icon="mdi-view-grid-plus" />
 								</v-btn>
 							</template>
 							<v-list density="compact">
