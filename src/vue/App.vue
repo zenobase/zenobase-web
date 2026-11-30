@@ -75,27 +75,25 @@ const includeArchived = ref(false);
 
 const hasMore = computed(() => buckets.value !== null && buckets.value.length < bucketTotal.value);
 
-async function loadBuckets(overrides: { reset?: boolean; include_archived?: boolean } = {}) {
+// Fetches the first page, replacing the list, unless `offset` asks for a later page to append.
+async function loadBuckets(overrides: { reset?: boolean; include_archived?: boolean; offset?: number } = {}) {
 	if (!auth.user.value) return;
 	if (overrides.reset) {
 		buckets.value = null;
-		bucketOffset.value = 0;
 	}
 	if (overrides.include_archived !== undefined) {
 		includeArchived.value = overrides.include_archived;
 	}
-	const params = { order: 'label', offset: bucketOffset.value, limit: bucketLimit, include_archived: includeArchived.value };
+	const offset = overrides.offset ?? 0;
+	const params = { order: 'label', offset, limit: bucketLimit, include_archived: includeArchived.value };
 	try {
 		const response = await api.get<{ total: number; buckets: Array<Bucket & { size: number }> }>(`/users/${auth.user.value['@id']}/buckets/?${param(params)}`);
 		if (response.data.total === 0 && !includeArchived.value) {
 			await loadBuckets({ include_archived: true });
 		} else {
 			bucketTotal.value = response.data.total;
-			if (bucketOffset.value === 0) {
-				buckets.value = response.data.buckets;
-			} else {
-				buckets.value = [...(buckets.value || []), ...response.data.buckets];
-			}
+			bucketOffset.value = offset;
+			buckets.value = offset === 0 ? response.data.buckets : [...(buckets.value || []), ...response.data.buckets];
 		}
 	} catch {
 		// silently fail
@@ -103,8 +101,7 @@ async function loadBuckets(overrides: { reset?: boolean; include_archived?: bool
 }
 
 function loadMore() {
-	bucketOffset.value += bucketLimit;
-	loadBuckets();
+	loadBuckets({ offset: bucketOffset.value + bucketLimit });
 }
 
 provide(reloadBucketsKey, () => loadBuckets({ reset: true }));
