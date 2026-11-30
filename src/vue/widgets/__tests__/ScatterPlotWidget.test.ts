@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { Constraint } from '../../../utils/constraint';
+import { spyDownload } from '../../__tests__/download';
 import ScatterPlotWidget from '../ScatterPlotWidget.vue';
 import { feedData, mountChartWidget } from './helpers';
 
@@ -85,5 +86,29 @@ describe('ScatterPlotWidget', () => {
 		await flushPromises();
 
 		expect(allCapturedOptions[0]).toMatchSnapshot();
+	});
+
+	describe('CSV download', () => {
+		it('names the columns after the axes', async () => {
+			const { wrapper, dashboard } = mountWithStub({ ...settings, label: 'Sleep vs mood', statistic_x: 'sum', unit_x: 'min', label_y: 'Mood' });
+			await feedData(dashboard, 'w1', mockData.slice(0, 2));
+			const download = spyDownload();
+
+			await wrapper.find('button[title="Download"]').trigger('click');
+
+			expect(await download.text()).toBe('sum_duration_min,Mood\n60,80\n120,90');
+			expect(download.link().download).toBe('Sleep_vs_mood.csv');
+		});
+
+		it('labels the A and B points', async () => {
+			const { wrapper, dashboard } = mountWithStub();
+			dashboard.constraintsB.value = [new Constraint('tag', 'x')];
+			await feedData(dashboard, 'w1', [mockData[0]], [mockData[1]]);
+			const download = spyDownload();
+
+			await wrapper.find('button[title="Download"]').trigger('click');
+
+			expect(await download.text()).toBe('count_duration,count_rating,dataset\n60,80,A\n120,90,B');
+		});
 	});
 });

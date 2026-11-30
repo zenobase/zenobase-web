@@ -11,6 +11,7 @@ import { SUPPORT_EMAIL } from '../constants';
 import { formatDuration } from '../utils/eventFormatter';
 import { formatAge } from '../utils/formatAge';
 import { decodeJwtExp } from '../utils/jwt';
+import { passkeyLabel, quotaResetLabel, readableBucketsLabel } from '../utils/settingsLabels';
 
 const auth = inject<AuthApi>(authKey)!;
 const alertApi = inject<AlertApi>(alertKey)!;
@@ -20,11 +21,7 @@ const settingsEmail = ref('');
 const settingsMessage = ref('');
 const quota = ref<{ used: number; limit: number } | null>(null);
 const emailDirty = computed(() => settingsEmail.value !== ((auth.user.value as (typeof auth.user.value) & { email?: string })?.email || ''));
-const quotaResetLabel = computed(() => {
-	const now = new Date();
-	const nextReset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-	return 'Resets in ' + formatDuration(nextReset.getTime() - now.getTime());
-});
+const quotaReset = computed(() => quotaResetLabel(new Date()));
 
 // API token
 const currentToken = ref<string | null>(null);
@@ -74,21 +71,6 @@ async function deletePasskey(id: string) {
 		const status = (e as { status?: number }).status;
 		alertApi.show(status && status < 500 ? "Can't remove this passkey." : "Couldn't remove passkey. Try again later or contact support.", 'error');
 	}
-}
-
-function passkeyLabel(p: Passkey): string {
-	return p.name || passkeyDeviceLabel(p.user_agent) || 'Passkey';
-}
-
-function passkeyDeviceLabel(ua: string | undefined): string | null {
-	if (!ua) return null;
-	if (/iPhone/i.test(ua)) return 'iPhone';
-	if (/iPad/i.test(ua)) return 'iPad';
-	if (/Android/i.test(ua)) return 'Android';
-	if (/Mac OS X/i.test(ua)) return 'Mac';
-	if (/Windows/i.test(ua)) return 'Windows';
-	if (/Linux/i.test(ua)) return 'Linux';
-	return null;
 }
 
 // Credentials
@@ -162,14 +144,6 @@ async function revokeExternalClient(app: ExternalClient) {
 		alertApi.show(status && status < 500 ? "Can't revoke this app." : "Couldn't revoke this app. Try again later or contact support.", 'error');
 	}
 }
-
-function readableBucketsLabel(app: ExternalClient): string {
-	const n = app.readable_buckets.length;
-	if (n === 0) return 'No buckets granted';
-	if (n === 1) return '1 bucket';
-	return `${n} buckets`;
-}
-
 
 async function loadQuota() {
 	try {
@@ -269,7 +243,7 @@ watch(
 				<section>
 					<h2 class="settings-heading">Quota</h2>
 					<v-progress-linear :model-value="quota.used / quota.limit * 100" :color="quota.used >= quota.limit ? 'error' : quota.used >= quota.limit * 0.8 ? 'warning' : 'success'" height="10" rounded class="mb-2" />
-					<p class="text-body-2">{{ quota.used.toLocaleString() }} / {{ quota.limit.toLocaleString() }} events. {{ quotaResetLabel }}. <a :href="`mailto:${SUPPORT_EMAIL}`">Contact support</a> to increase your quota.</p>
+					<p class="text-body-2">{{ quota.used.toLocaleString() }} / {{ quota.limit.toLocaleString() }} events. {{ quotaReset }}. <a :href="`mailto:${SUPPORT_EMAIL}`">Contact support</a> to increase your quota.</p>
 				</section>
 				<v-divider class="my-8" />
 			</template>
@@ -351,7 +325,7 @@ watch(
 									<v-chip v-if="app.readable_buckets.length === 0" color="warning" size="x-small" variant="tonal">Pending</v-chip>
 								</div>
 								<div class="text-caption" style="color: rgba(0,0,0,0.6)">
-									{{ readableBucketsLabel(app) }} &middot; connected {{ formatAge(app.created, 30 * 24 * 60 * 60 * 1000) }}
+									{{ readableBucketsLabel(app.readable_buckets.length) }} &middot; connected {{ formatAge(app.created, 30 * 24 * 60 * 60 * 1000) }}
 								</div>
 							</td>
 							<td style="text-align: right; position: relative; overflow: visible">

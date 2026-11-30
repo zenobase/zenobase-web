@@ -2,9 +2,10 @@
 import { inject, nextTick, reactive, ref, watch } from 'vue';
 import type { WidgetSettings } from '../../types';
 import { param } from '../../utils/helpers';
-import api, { ApiError } from '../api';
+import api from '../api';
 import { type AlertApi, alertKey } from '../composables/useAlert';
 import { formatAge } from '../utils/formatAge';
+import { runTask as runTaskRequest } from '../utils/runTask';
 import LoadingState from './LoadingState.vue';
 
 const props = defineProps<{
@@ -96,45 +97,17 @@ const running = reactive<Record<string, boolean>>({});
 async function runTask(taskId: string) {
 	running[taskId] = true;
 	message.value = '';
-	try {
-		const response = await api.get<Task>(`/tasks/${taskId}`);
-		const credentialsHeader = response.headers('X-Credentials');
-		const linkHeader = response.headers('Link');
-		if (credentialsHeader) {
-			try {
-				const credResponse = await api.post<{ '@id': string; authorizationUrl?: string }>('/credentials/', { type: credentialsHeader });
-				if (credResponse.data.authorizationUrl) {
-					if (credResponse.data['@id'] && !credResponse.data.authorizationUrl.includes(credResponse.data['@id'])) {
-						localStorage.setItem('credentials', credResponse.data['@id']);
-					}
-					alertApi.show(`${credentialsHeader} requires authorization`, 'error', '', { label: 'Authorize', url: credResponse.data.authorizationUrl });
-				}
-			} catch {
-				alertApi.show("Can't create credentials.", 'error');
-			}
-		} else if (linkHeader) {
-			const match = linkHeader.match(/<(.+?)>/);
-			if (match) {
-				alertApi.show(`${response.data.type} requires authorization`, 'error', '', { label: 'Authorize', url: match[1] });
-			}
-		}
-	} catch (e) {
-		if (e instanceof ApiError) {
-			if (e.status === 403) {
-				message.value = "Couldn't refresh a task. Insufficient quota?";
-			} else if (e.status < 500) {
-				message.value = "Couldn't refresh a task.";
-			} else {
-				message.value = "Couldn't refresh a task. Try again later or contact support.";
-			}
-		}
-	} finally {
-		setTimeout(() => {
-			refresh();
-			delete running[taskId];
-			emit('task-ran');
-		}, 1000);
+	const result = await runTaskRequest(taskId);
+	if (result.outcome === 'authorize') {
+		alertApi.show(`${result.type} requires authorization`, 'error', '', { label: 'Authorize', url: result.url });
+	} else if (result.outcome === 'failed') {
+		message.value = result.message;
 	}
+	setTimeout(() => {
+		refresh();
+		delete running[taskId];
+		emit('task-ran');
+	}, 1000);
 }
 
 function formatTooltip(task: Task): string {

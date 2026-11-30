@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ListParams } from '../../../types/search';
 import ListWidget from '../ListWidget.vue';
 import { mountWidget } from './helpers';
 
@@ -43,68 +44,29 @@ describe('ListWidget', () => {
 		expect(wrapper.text()).toContain('No data');
 	});
 
-	it('shows pagination info', async () => {
+	it('pages forward and back', async () => {
 		const { wrapper, dashboard } = mountWidget(ListWidget, settings);
-		await feedListData(
-			dashboard,
-			[
-				{ '@id': 'e1', tag: 'a' },
-				{ '@id': 'e2', tag: 'b' },
-				{ '@id': 'e3', tag: 'c' },
-				{ '@id': 'e4', tag: 'd' },
-				{ '@id': 'e5', tag: 'e' },
-			],
-			12,
-		);
-		await vi.dynamicImportSettled();
+		const page = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ '@id': `e${from + i}`, tag: 't' }));
+		await feedListData(dashboard, page(1, 5), 12);
+		const button = (title: string) => wrapper.find(`button[title="${title}"]`);
+		const offsets = () => vi.mocked(dashboard.search).mock.calls.map(([[p]]) => (p as ListParams).offset);
 
-		expect(wrapper.text()).toContain('1');
-		expect(wrapper.text()).toContain('5');
-		expect(wrapper.text()).toContain('12');
-	});
+		expect(wrapper.text()).toContain('1–5 of 12');
+		expect(button('Previous').attributes('disabled')).toBeDefined();
 
-	it('enables Next button when more pages exist', async () => {
-		const { wrapper, dashboard } = mountWidget(ListWidget, settings);
-		await feedListData(
-			dashboard,
-			[
-				{ '@id': 'e1', tag: 'a' },
-				{ '@id': 'e2', tag: 'b' },
-				{ '@id': 'e3', tag: 'c' },
-				{ '@id': 'e4', tag: 'd' },
-				{ '@id': 'e5', tag: 'e' },
-			],
-			12,
-		);
-		await vi.dynamicImportSettled();
+		mockSearchWithTotal(dashboard, page(6, 5), 12);
+		await button('Next').trigger('click');
+		await flushPromises();
+		mockSearchWithTotal(dashboard, page(11, 2), 12);
+		await button('Next').trigger('click');
+		await flushPromises();
 
-		const nextBtn = wrapper.find('button[title="Next"]');
-		expect(nextBtn.attributes('disabled')).toBeUndefined();
-		const prevBtn = wrapper.find('button[title="Previous"]');
-		expect(prevBtn.attributes('disabled')).toBeDefined();
-	});
+		expect(wrapper.text()).toContain('11–12 of 12');
+		expect(button('Next').attributes('disabled')).toBeDefined();
 
-	it('calls dashboard.search on Next click', async () => {
-		const { wrapper, dashboard } = mountWidget(ListWidget, settings);
-		await feedListData(
-			dashboard,
-			[
-				{ '@id': 'e1', tag: 'a' },
-				{ '@id': 'e2', tag: 'b' },
-				{ '@id': 'e3', tag: 'c' },
-				{ '@id': 'e4', tag: 'd' },
-				{ '@id': 'e5', tag: 'e' },
-			],
-			12,
-		);
-		await vi.dynamicImportSettled();
+		await button('Previous').trigger('click');
 
-		(dashboard.search as ReturnType<typeof vi.fn>).mockResolvedValue({
-			w1: [{ '@id': 'e6', tag: 'f' }],
-			total: 12,
-		});
-		await wrapper.find('button[title="Next"]').trigger('click');
-		expect(dashboard.search).toHaveBeenCalled();
+		expect(offsets()).toEqual([0, 5, 10, 5]);
 	});
 
 	it('matches snapshot', async () => {
