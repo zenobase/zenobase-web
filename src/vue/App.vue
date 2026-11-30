@@ -67,7 +67,6 @@ provide('drawer', drawer);
 
 // Bucket list
 const buckets = ref<Array<Bucket & { size: number }> | null>(null);
-const bucketOffset = ref(0);
 const bucketLimit = 10;
 const bucketTotal = ref(0);
 const includeArchived = ref(false);
@@ -75,27 +74,27 @@ const includeArchived = ref(false);
 
 const hasMore = computed(() => buckets.value !== null && buckets.value.length < bucketTotal.value);
 
-async function loadBuckets(overrides: { reset?: boolean; include_archived?: boolean } = {}) {
+// Only the latest request's response is applied, so overlapping loads can't append a page twice.
+let loadSeq = 0;
+async function loadBuckets(overrides: { reset?: boolean; include_archived?: boolean; offset?: number } = {}) {
 	if (!auth.user.value) return;
 	if (overrides.reset) {
 		buckets.value = null;
-		bucketOffset.value = 0;
 	}
 	if (overrides.include_archived !== undefined) {
 		includeArchived.value = overrides.include_archived;
 	}
-	const params = { order: 'label', offset: bucketOffset.value, limit: bucketLimit, include_archived: includeArchived.value };
+	const offset = overrides.offset ?? 0;
+	const params = { order: 'label', offset, limit: bucketLimit, include_archived: includeArchived.value };
+	const seq = ++loadSeq;
 	try {
 		const response = await api.get<{ total: number; buckets: Array<Bucket & { size: number }> }>(`/users/${auth.user.value['@id']}/buckets/?${param(params)}`);
+		if (seq !== loadSeq) return;
 		if (response.data.total === 0 && !includeArchived.value) {
 			await loadBuckets({ include_archived: true });
 		} else {
 			bucketTotal.value = response.data.total;
-			if (bucketOffset.value === 0) {
-				buckets.value = response.data.buckets;
-			} else {
-				buckets.value = [...(buckets.value || []), ...response.data.buckets];
-			}
+			buckets.value = offset === 0 ? response.data.buckets : [...(buckets.value || []), ...response.data.buckets];
 		}
 	} catch {
 		// silently fail
@@ -103,8 +102,7 @@ async function loadBuckets(overrides: { reset?: boolean; include_archived?: bool
 }
 
 function loadMore() {
-	bucketOffset.value += bucketLimit;
-	loadBuckets();
+	loadBuckets({ offset: buckets.value?.length ?? 0 });
 }
 
 provide(reloadBucketsKey, () => loadBuckets({ reset: true }));
@@ -290,7 +288,6 @@ watch(
 		} else {
 			Sentry.setUser(null);
 			buckets.value = null;
-			bucketOffset.value = 0;
 			bucketTotal.value = 0;
 		}
 	},
