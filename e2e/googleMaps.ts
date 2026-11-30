@@ -12,8 +12,10 @@ interface Recorded {
 		getDiv(): HTMLElement;
 		getBounds(): { toUrlValue(precision: number): string };
 		toPixel(p: unknown): { x: number; y: number };
+		trigger(name: string): void;
 	}>;
 	markers: Array<{ map: unknown; position: LatLngLiteral; content: HTMLElement }>;
+	rectangles: Array<{ map: unknown }>;
 	LatLng: new (lat: number, lng: number) => unknown;
 }
 
@@ -206,8 +208,16 @@ function fakeGoogleMaps() {
 	}
 
 	class Rectangle extends MVCObject {
+		map: GoogleMap | null;
+		constructor(options: { map: GoogleMap | null }) {
+			super();
+			this.map = options.map;
+			recorded.rectangles.push(this);
+		}
 		setOptions() {}
-		setMap() {}
+		setMap(map: GoogleMap | null) {
+			this.map = map;
+		}
 	}
 
 	class AdvancedMarkerElement {
@@ -217,7 +227,7 @@ function fakeGoogleMaps() {
 		}
 	}
 
-	const recorded = { maps: [] as GoogleMap[], markers: [] as AdvancedMarkerElement[], LatLng };
+	const recorded = { maps: [] as GoogleMap[], markers: [] as AdvancedMarkerElement[], rectangles: [] as Rectangle[], LatLng };
 	const namespace = {
 		LatLng,
 		LatLngBounds,
@@ -251,6 +261,19 @@ export function fittedBounds(page: Page) {
 /** The latest map's visible bounds, as the widgets' filter control writes them. */
 export function visibleBounds(page: Page) {
 	return page.evaluate(() => window.mapsStub!.maps.at(-1)!.getBounds().toUrlValue(3));
+}
+
+/** Fires `bounds_changed` on the latest map, as panning would, so the widget reloads its points. */
+export function pan(page: Page) {
+	return page.evaluate(() => window.mapsStub!.maps.at(-1)!.trigger('bounds_changed'));
+}
+
+/** How many maps exist, and how many rectangles are still attached to a map other than the latest. */
+export function strayRectangles(page: Page) {
+	return page.evaluate(() => {
+		const { maps, rectangles } = window.mapsStub ?? { maps: [], rectangles: [] };
+		return { maps: maps.length, stray: rectangles.filter((r) => r.map && r.map !== maps.at(-1)).length };
+	});
 }
 
 /** Markers currently on a map, with the colour of their dot. */

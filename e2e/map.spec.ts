@@ -1,6 +1,6 @@
 import { expect, openWidget, search, test } from './fixtures';
 import searchResults from './fixtures/search.json' with { type: 'json' };
-import { fittedBounds, markers, seriesAt, stubGoogleMaps, visibleBounds } from './googleMaps';
+import { fittedBounds, markers, pan, seriesAt, strayRectangles, stubGoogleMaps, visibleBounds } from './googleMaps';
 
 const BLUE = 'rgb(47, 126, 216)';
 const ORANGE = 'rgb(204, 102, 0)';
@@ -55,3 +55,25 @@ test('heatmap draws each location, and a B series', async ({ page }) => {
 	await expect.poll(() => seriesAt(page, map, [...locationsA, locationB])).toEqual(['A', 'A', 'A', 'B']);
 	expect(await fittedBounds(page)).toEqual(boundsAB);
 });
+
+test('heatmap clears its points when the visible area has none', async ({ page, backend }) => {
+	await page.goto('/#/buckets/b1/');
+	await openWidget(page, 'Heatmap');
+	const map = page.locator('#heatmap-map');
+	await expect.poll(() => seriesAt(page, map, locationsA)).toEqual(['A', 'A', 'A']);
+
+	backend.on('GET', '/buckets/b1/', (_request, url) => search(url, { ...searchResults, 'heatmap:heatmap': [] }));
+	await pan(page);
+	await expect.poll(() => seriesAt(page, map, locationsA)).toEqual([null, null, null]);
+});
+
+for (const label of ['Map', 'Heatmap']) {
+	test(`${label.toLowerCase()} removes a location filter's outline along with the old map`, async ({ page }) => {
+		await page.goto('/#/buckets/b1/?q=location:47,-123,48,-122');
+		await openWidget(page, label);
+		await expect.poll(() => strayRectangles(page)).toEqual({ maps: 1, stray: 0 });
+
+		await page.locator('.dashboard-summary__group').first().locator('.v-chip .mdi-close').click();
+		await expect.poll(() => strayRectangles(page)).toEqual({ maps: 2, stray: 0 });
+	});
+}

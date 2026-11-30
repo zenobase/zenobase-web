@@ -28,6 +28,7 @@ const locationField = 'location';
 const mapEl = ref<HTMLDivElement | null>(null);
 let map: google.maps.Map | null = null;
 let overlay: GoogleMapsOverlay | null = null;
+let constraintRectangles: google.maps.Rectangle[] = [];
 let bounds: google.maps.LatLngBounds | null = null;
 let boundsB: google.maps.LatLngBounds | null = null;
 let precision = 8;
@@ -52,15 +53,17 @@ function drawConstraintBounds(constraints: Array<{ value: string }>, lineColor: 
 		if (c.length === 4) {
 			const sw = new maps.LatLng(parseFloat(c[0]), parseFloat(c[1]));
 			const ne = new maps.LatLng(parseFloat(c[2]), parseFloat(c[3]));
-			new maps.Rectangle({
-				strokeColor: lineColor,
-				strokeOpacity: 0.8,
-				strokeWeight: 2,
-				fillOpacity: 0,
-				map,
-				bounds: new maps.LatLngBounds(sw, ne),
-				clickable: false,
-			});
+			constraintRectangles.push(
+				new maps.Rectangle({
+					strokeColor: lineColor,
+					strokeOpacity: 0.8,
+					strokeWeight: 2,
+					fillOpacity: 0,
+					map,
+					bounds: new maps.LatLngBounds(sw, ne),
+					clickable: false,
+				}),
+			);
 		}
 	});
 }
@@ -112,7 +115,7 @@ async function refreshPoints() {
 }
 
 function addPoints(points: HeatmapPoint[], pointsB: HeatmapPoint[]) {
-	if (!map || (!points.length && !pointsB.length)) return;
+	if (!map) return;
 
 	const data: Array<{ position: number[]; weight: number }> = [];
 	points.forEach((point) => {
@@ -234,9 +237,19 @@ async function update(result: SearchResult, resultB?: SearchResult) {
 	nextTick(drawMap);
 }
 
-function init() {
-	map = null;
+/** Releases the overlay's deck.gl instance (and its WebGL context) and the map's constraint outlines. */
+function clearMap() {
+	overlay?.finalize();
 	overlay = null;
+	constraintRectangles.forEach((rectangle) => {
+		rectangle.setMap(null);
+	});
+	constraintRectangles = [];
+}
+
+function init() {
+	clearMap();
+	map = null;
 	bounds = null;
 	boundsB = null;
 	precision = 8;
@@ -246,6 +259,7 @@ function init() {
 
 onBeforeUnmount(() => {
 	if (boundsUpdateTimeout) clearTimeout(boundsUpdateTimeout);
+	clearMap();
 });
 
 const { failed } = useWidgetData(dashboard, toRef(props, 'active'), params, { init, update });
