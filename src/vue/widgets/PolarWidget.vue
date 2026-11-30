@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { ECharts } from 'echarts/core';
-import { inject, nextTick, ref, toRef } from 'vue';
+import { computed, inject, nextTick, ref, toRef } from 'vue';
 import type { FieldInfo, PolarEntry, PolarParams, SearchResult } from '../../types/search';
 import LoadingState from '../components/LoadingState.vue';
 import { type DashboardApi, dashboardKey } from '../composables/useDashboard';
 import { useWidgetData } from '../composables/useWidgetData';
 import { BRAND_BLUE_RGB } from '../plugins/vuetify';
 import { esc } from '../utils/eventFormatter';
-import { downloadCsv, toFilename, toNumber, unwrapValue } from './csv';
+import { downloadCsv, toFilename, toHeader, toNumber, unwrapValue } from './csv';
 import EChartsChart from './EChartsChart.vue';
 
 const props = defineProps<{
@@ -15,7 +15,7 @@ const props = defineProps<{
 		id: string;
 		label?: string;
 		key_field?: string;
-		value_field: string;
+		value_field?: string;
 		unit?: string;
 		interval: string;
 		statistic?: string;
@@ -39,6 +39,7 @@ function findField(name: string): FieldInfo {
 
 const dashboard = inject<DashboardApi>(dashboardKey)!;
 const keyField = 'timestamp';
+const valueField = computed(() => props.settings.value_field || 'timestamp');
 
 const times = ref<PolarEntry[] | null>(null);
 const timesB = ref<PolarEntry[]>([]);
@@ -89,7 +90,7 @@ function params(): PolarParams {
 		id: props.settings.id,
 		type: 'polar',
 		key_field: props.settings.key_field || keyField,
-		value_field: props.settings.value_field,
+		value_field: valueField.value,
 		unit: props.settings.unit,
 		interval: props.settings.interval,
 		filter: props.settings.filter,
@@ -111,7 +112,7 @@ function init() {
 function draw() {
 	if (!times.value?.length && !timesB.value?.length) return;
 
-	const field = findField(props.settings.value_field);
+	const field = findField(valueField.value);
 	const statistic = props.settings.statistic || 'count';
 
 	const categories: string[] = [];
@@ -211,8 +212,7 @@ function downloadCSV() {
 	if (!times.value?.length) return;
 	const statistic = props.settings.statistic || 'count';
 	const unit = unwrapValue(times.value[0][statistic]).unit || props.settings.unit;
-	const header = statistic + '_' + props.settings.value_field + (unit ? '_' + unit : '');
-	const rows = [[props.settings.interval, header]];
+	const rows = [[props.settings.interval, toHeader(statistic, valueField.value, unit)]];
 	for (const time of times.value) {
 		rows.push([time.value, unwrapValue(time[statistic]).value]);
 	}

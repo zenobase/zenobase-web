@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import moment from 'moment';
 import { inject, nextTick, ref, watch } from 'vue';
 import api from '../api';
 import { isLocalDev } from '../authClient';
@@ -44,16 +45,11 @@ interface TaskType {
 }
 
 function markerDefault(spec: string): string {
-	const now = new Date();
 	if (spec.startsWith('months-')) {
-		const n = parseInt(spec.substring(7), 10);
-		const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - n, 1));
-		return d.toISOString().substring(0, 10);
+		return moment().subtract(parseInt(spec.substring(7), 10), 'months').startOf('month').format('YYYY-MM-DD');
 	}
 	if (spec.startsWith('weeks-')) {
-		const n = parseInt(spec.substring(6), 10);
-		const d = new Date(now.getTime() - n * 7 * 24 * 60 * 60 * 1000);
-		return d.toISOString().substring(0, 10);
+		return moment().subtract(parseInt(spec.substring(6), 10), 'weeks').format('YYYY-MM-DD');
 	}
 	return spec;
 }

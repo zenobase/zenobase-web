@@ -10,7 +10,7 @@ import { type DashboardApi, dashboardKey } from '../composables/useDashboard';
 import { useWidgetData } from '../composables/useWidgetData';
 import { BRAND_BLUE_RGB, BRAND_ORANGE_RGB } from '../plugins/vuetify';
 import { esc } from '../utils/eventFormatter';
-import { downloadCsv, toFilename, toNumber, unwrapValue } from './csv';
+import { downloadCsv, toFilename, toHeader, toNumber, unwrapValue } from './csv';
 import EChartsChart from './EChartsChart.vue';
 
 function pad(n: number): string {
@@ -644,8 +644,7 @@ function downloadCSV() {
 	if (!times.value?.length) return;
 	const statistic = props.settings.statistic || 'count';
 	const unit = unwrapValue(times.value[0][statistic]).unit;
-	const header = unit ? `${statistic}_${unit}` : statistic;
-	const rows = [['time', header]];
+	const rows = [['time', toHeader(statistic, undefined, unit)]];
 	for (const entry of times.value) {
 		rows.push([entry.label, unwrapValue(entry[statistic]).value]);
 	}

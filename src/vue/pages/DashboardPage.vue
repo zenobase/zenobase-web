@@ -75,6 +75,8 @@ async function run() {
 			if (await runTask(task['@id'])) break;
 		}
 		setTimeout(() => { dashboard.refresh(); reloadBuckets(); }, 1000);
+	} catch (e) {
+		alertApi.show(e instanceof ApiError && e.status < 500 ? "Can't refresh this bucket's tasks." : "Couldn't refresh this bucket's tasks. Try again later or contact support.", 'error');
 	} finally {
 		loading.value = false;
 	}
@@ -107,14 +109,13 @@ async function runTask(taskId: string): Promise<boolean> {
 			return true;
 		}
 	} catch (e) {
-		if (e instanceof ApiError) {
-			if (e.status === 403) {
-				alertApi.show("Couldn't refresh a task. Insufficient quota?", 'error');
-			} else if (e.status < 500) {
-				alertApi.show("Couldn't refresh a task.", 'error');
-			} else {
-				alertApi.show("Couldn't refresh a task. Try again later or contact support.", 'error');
-			}
+		const status = e instanceof ApiError ? e.status : undefined;
+		if (status === 403) {
+			alertApi.show("Couldn't refresh a task. Insufficient quota?", 'error');
+		} else if (status && status < 500) {
+			alertApi.show("Couldn't refresh a task.", 'error');
+		} else {
+			alertApi.show("Couldn't refresh a task. Try again later or contact support.", 'error');
 		}
 		return true;
 	}

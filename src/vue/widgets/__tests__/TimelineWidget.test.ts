@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Constraint } from '../../../utils/constraint';
+import { spyDownload } from '../../__tests__/download';
 import TimelineWidget from '../TimelineWidget.vue';
 import { feedData, mountChartWidget } from './helpers';
 
@@ -171,5 +172,16 @@ describe('TimelineWidget', () => {
 			['timestamp', '[2024-01..2024-02]', true],
 		]);
 		expect(instance.dispatchAction).toHaveBeenCalledWith(expect.objectContaining({ type: 'takeGlobalCursor', key: 'brush' }));
+	});
+
+	it('downloads the periods as CSV', async () => {
+		const { wrapper, dashboard } = mountWithStub({ ...settings, label: 'Run time', statistic: 'sum' });
+		await feedData(dashboard, 'w1', [{ ...mockData[0], sum: { '@value': 100, unit: 'min' } }]);
+		const download = spyDownload();
+
+		await wrapper.find('button[title="Download"]').trigger('click');
+
+		expect(await download.text()).toBe('time,sum_min\n2024-01,100');
+		expect(download.link().download).toBe('Run_time.csv');
 	});
 });
