@@ -75,13 +75,13 @@ abbr {
 	font-size: 1rem !important;
 }
 
-/* Disable tab animations — hide the sliding indicator, use border instead */
+/* Disable tab animations — hide the sliding indicator, use an inset shadow instead (a border would shift the selected tab's content) */
 .v-tab__slider {
 	display: none !important;
 }
 
 .v-tab--selected {
-	border-bottom: 2px solid rgb(var(--v-theme-primary));
+	box-shadow: inset 0 -2px 0 rgb(var(--v-theme-primary));
 }
 
 .tab-settings-icon,
