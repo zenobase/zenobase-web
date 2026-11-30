@@ -1,4 +1,5 @@
 import type { GeoPoint, ResourceRef, UnitValue, ZenoEvent } from '../../types';
+import { toNumber } from '../widgets/csv';
 import { formatAge } from './formatAge';
 import { getUserName } from './userNames';
 
@@ -156,10 +157,7 @@ export const FIELD_REGISTRY: FieldDef[] = [
 		name: 'duration',
 		icon: 'mdi-clock-outline',
 		title: 'Duration',
-		build: (v) => {
-			const ms = typeof v === 'number' ? v : typeof v === 'object' && v !== null && '@value' in v ? Number((v as UnitValue)['@value']) : 0;
-			return { kind: 'abbr', text: formatDuration(ms) };
-		},
+		build: (v) => ({ kind: 'abbr', text: formatDuration(toNumber(v) || 0) }),
 	},
 	simple('frequency', 'mdi-heart', 'Frequency', textWithUnit),
 	simple('bits', 'mdi-database', 'Bits', textWithUnit),

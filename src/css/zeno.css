@@ -75,20 +75,23 @@ abbr {
 	font-size: 1rem !important;
 }
 
-/* Disable tab animations — hide the sliding indicator, use border instead */
+/* Disable tab animations — hide the sliding indicator, underline with an inset shadow */
 .v-tab__slider {
 	display: none !important;
 }
 
 .v-tab--selected {
-	border-bottom: 2px solid rgb(var(--v-theme-primary));
+	box-shadow: inset 0 -2px 0 rgb(var(--v-theme-primary));
 }
 
-.tab-settings-icon {
+.tab-settings-icon,
+.add-widget-icon {
 	opacity: 0.5;
 }
 
-.tab-settings-icon:hover {
+.tab-settings-icon:hover,
+.v-tab:hover .add-widget-icon,
+.v-tab:focus-visible .add-widget-icon {
 	opacity: 1;
 }
 

@@ -7,7 +7,7 @@ import { type DashboardApi, dashboardKey } from '../composables/useDashboard';
 import { useWidgetData } from '../composables/useWidgetData';
 import { BRAND_BLUE_RGB } from '../plugins/vuetify';
 import { esc } from '../utils/eventFormatter';
-import { downloadCsv, toFilename, unwrapValue } from './csv';
+import { downloadCsv, toFilename, toNumber, unwrapValue } from './csv';
 import EChartsChart from './EChartsChart.vue';
 
 const props = defineProps<{
@@ -28,7 +28,7 @@ const props = defineProps<{
 }>();
 
 const defaultFieldInfo: FieldInfo = {
-	toNumber: (v) => (typeof v === 'number' ? v : typeof v === 'object' && v !== null && '@value' in v ? (v as { '@value': number })['@value'] : Number(v)),
+	toNumber,
 	toText: (v) => String(v ?? ''),
 	formatAxis: () => {},
 };

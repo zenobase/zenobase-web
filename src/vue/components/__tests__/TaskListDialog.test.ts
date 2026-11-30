@@ -59,6 +59,15 @@ describe('TaskListDialog', () => {
 		expect(vm.message).toBe(message);
 	});
 
+	it('replaces the spinner with a failure state when the first load fails', async () => {
+		vi.spyOn(api, 'get').mockRejectedValue(new ApiError(500, null));
+		await mountDialog<TaskListDialogState>(TaskListDialog, { bucketId: 'b1' });
+		await flushPromises();
+
+		expect(document.querySelector('.loading-state--failed')).not.toBeNull();
+		expect(document.querySelector('.loading-state--loading')).toBeNull();
+	});
+
 	it('deletes a task and reloads the list', async () => {
 		const { vm, get } = await open();
 		const del = vi.spyOn(api, 'del').mockResolvedValue(apiResponse(null));
@@ -107,6 +116,17 @@ describe('TaskListDialog', () => {
 		await vm.runTask('t1');
 
 		expect(vm.message).toBe(message);
+	});
+
+	it('clears an earlier run error when a later run succeeds', async () => {
+		const { vm, get } = await open();
+		get.mockRejectedValueOnce(new ApiError(409, null));
+		await vm.runTask('t1');
+		get.mockResolvedValueOnce(apiResponse({ '@id': 't1', type: 'withings-steps' }));
+
+		await vm.runTask('t1');
+
+		expect(vm.message).toBe('');
 	});
 
 	it('lists the settings in the tooltip', async () => {
