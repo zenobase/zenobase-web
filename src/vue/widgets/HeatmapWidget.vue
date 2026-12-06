@@ -28,10 +28,12 @@ const locationField = 'location';
 const mapEl = ref<HTMLDivElement | null>(null);
 let map: google.maps.Map | null = null;
 let overlay: GoogleMapsOverlay | null = null;
+let constraintRectangles: google.maps.Rectangle[] = [];
 let bounds: google.maps.LatLngBounds | null = null;
 let boundsB: google.maps.LatLngBounds | null = null;
 let precision = 8;
 let boundsUpdateTimeout: ReturnType<typeof setTimeout> | null = null;
+let pointsRequest = 0;
 
 const loading = ref(true);
 const empty = ref(false);
@@ -52,15 +54,17 @@ function drawConstraintBounds(constraints: Array<{ value: string }>, lineColor: 
 		if (c.length === 4) {
 			const sw = new maps.LatLng(parseFloat(c[0]), parseFloat(c[1]));
 			const ne = new maps.LatLng(parseFloat(c[2]), parseFloat(c[3]));
-			new maps.Rectangle({
-				strokeColor: lineColor,
-				strokeOpacity: 0.8,
-				strokeWeight: 2,
-				fillOpacity: 0,
-				map,
-				bounds: new maps.LatLngBounds(sw, ne),
-				clickable: false,
-			});
+			constraintRectangles.push(
+				new maps.Rectangle({
+					strokeColor: lineColor,
+					strokeOpacity: 0.8,
+					strokeWeight: 2,
+					fillOpacity: 0,
+					map,
+					bounds: new maps.LatLngBounds(sw, ne),
+					clickable: false,
+				}),
+			);
 		}
 	});
 }
@@ -105,14 +109,17 @@ async function refreshPoints() {
 	if (dashboard.constraintsB.value.length > 0) {
 		requests.push(dashboard.searchB([pointsParams]));
 	}
+	const request = ++pointsRequest;
 	const responses = await Promise.all(requests);
+	// Drop responses overtaken by a later pan or a reload.
+	if (request !== pointsRequest) return;
 	const points = (responses[0][props.settings.id] as HeatmapPoint[]) || [];
 	const pointsB = (responses[1]?.[props.settings.id] as HeatmapPoint[]) || [];
 	addPoints(points, pointsB);
 }
 
 function addPoints(points: HeatmapPoint[], pointsB: HeatmapPoint[]) {
-	if (!map || (!points.length && !pointsB.length)) return;
+	if (!map) return;
 
 	const data: Array<{ position: number[]; weight: number }> = [];
 	points.forEach((point) => {
@@ -234,9 +241,20 @@ async function update(result: SearchResult, resultB?: SearchResult) {
 	nextTick(drawMap);
 }
 
+function clearConstraintRectangles() {
+	constraintRectangles.forEach((rectangle) => {
+		rectangle.setMap(null);
+	});
+	constraintRectangles = [];
+}
+
 function init() {
-	map = null;
+	pointsRequest++;
+	// Finalizing releases deck.gl's WebGL context.
+	overlay?.finalize();
 	overlay = null;
+	clearConstraintRectangles();
+	map = null;
 	bounds = null;
 	boundsB = null;
 	precision = 8;
@@ -246,6 +264,8 @@ function init() {
 
 onBeforeUnmount(() => {
 	if (boundsUpdateTimeout) clearTimeout(boundsUpdateTimeout);
+	overlay?.finalize();
+	clearConstraintRectangles();
 });
 
 const { failed } = useWidgetData(dashboard, toRef(props, 'active'), params, { init, update });

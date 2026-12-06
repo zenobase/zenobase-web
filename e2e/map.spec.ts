@@ -1,6 +1,7 @@
+import type { Page } from '@playwright/test';
 import { expect, openWidget, search, test } from './fixtures';
 import searchResults from './fixtures/search.json' with { type: 'json' };
-import { fittedBounds, markers, seriesAt, stubGoogleMaps, visibleBounds } from './googleMaps';
+import { fittedBounds, mapState, markers, pan, seriesAt, stubGoogleMaps, visibleBounds } from './googleMaps';
 
 const BLUE = 'rgb(47, 126, 216)';
 const ORANGE = 'rgb(204, 102, 0)';
@@ -43,7 +44,7 @@ test('map draws a B series', async ({ page }) => {
 	expect(await fittedBounds(page)).toEqual(boundsAB);
 });
 
-test('heatmap draws each location, and a B series', async ({ page }) => {
+test('heatmap draws each location, and a B series', async ({ page, backend }) => {
 	await page.goto('/#/buckets/b1/');
 	await openWidget(page, 'Heatmap');
 	const map = page.locator('#heatmap-map');
@@ -54,4 +55,59 @@ test('heatmap draws each location, and a B series', async ({ page }) => {
 	await openWidget(page, 'Heatmap');
 	await expect.poll(() => seriesAt(page, map, [...locationsA, locationB])).toEqual(['A', 'A', 'A', 'B']);
 	expect(await fittedBounds(page)).toEqual(boundsAB);
+
+	// Panning to an area without points clears both series.
+	backend.on('GET', '/buckets/b1/', (_request, url) => search(url, { total: 0, 'heatmap:heatmap': [] }));
+	await pan(page);
+	await expect.poll(() => seriesAt(page, map, [...locationsA, locationB])).toEqual([null, null, null, null]);
 });
+
+for (const label of ['Map', 'Heatmap']) {
+	test(`${label.toLowerCase()} removes a location filter's outline along with the old map`, async ({ page }) => {
+		await page.goto('/#/buckets/b1/?q=location:47,-123,48,-122');
+		await openWidget(page, label);
+		await expect.poll(() => mapState(page)).toEqual({ maps: 1, stray: 0 });
+
+		await page.locator('.dashboard-summary__group').first().locator('.v-chip .mdi-close').click();
+		await expect.poll(() => mapState(page)).toEqual({ maps: 2, stray: 0 });
+	});
+}
+
+const pointChecks: Array<{ label: string; check: (page: Page) => Promise<unknown>; expected: unknown }> = [
+	{ label: 'Map', check: markers, expected: locationsA.map((l) => ({ ...l, color: BLUE })) },
+	{ label: 'Heatmap', check: (page) => seriesAt(page, page.locator('#heatmap-map'), [...locationsA, locationB]), expected: ['A', 'A', 'A', null] },
+];
+
+for (const { label, check, expected } of pointChecks) {
+	test(`${label.toLowerCase()} ignores points requested before a reload`, async ({ page }) => {
+		await page.goto('/#/buckets/b1/');
+		await openWidget(page, label);
+		await expect.poll(() => check(page)).toEqual(expected);
+
+		// Hold the first points request after a pan, and answer it with B's location only once the dashboard has reloaded.
+		const isPoints = (url: URL) => url.searchParams.getAll('facet').some((f) => /^id:[^,]+,type:(map|heatmap),/.test(f));
+		let release!: () => void;
+		const released = new Promise<void>((resolve) => (release = resolve));
+		let answered!: Promise<void>;
+		let held = false;
+		await page.route(isPoints, (route) => {
+			if (held) return route.fallback();
+			held = true;
+			answered = released.then(() => route.fulfill({ json: search(new URL(route.request().url()), resultsB).body }));
+			return answered;
+		});
+		const requested = page.waitForRequest((r) => isPoints(new URL(r.url())));
+		await pan(page);
+		await requested;
+
+		const { content } = await openWidget(page, 'Count');
+		await content.locator('a', { hasText: /^sleep$/ }).click();
+		await expect.poll(() => mapState(page).then((r) => r.maps)).toBe(2);
+		await expect.poll(() => check(page)).toEqual(expected);
+
+		release();
+		await answered;
+		await page.waitForTimeout(500);
+		expect(await check(page)).toEqual(expected);
+	});
+}
