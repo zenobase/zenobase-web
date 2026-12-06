@@ -29,7 +29,11 @@ function dropUncalledDeclarations(lcov: string): string {
 			const declarations = new Set([...record.matchAll(/^FN:(\d+),/gm)].map((m) => m[1]));
 			const lines = record.split('\n').filter((line) => !declarations.has(/^DA:(\d+),0$/.exec(line)?.[1] ?? ''));
 			const hits = lines.filter((line) => line.startsWith('DA:'));
-			return lines.map((line) => (line.startsWith('LF:') ? `LF:${hits.length}` : line.startsWith('LH:') ? `LH:${hits.filter((h) => !h.endsWith(',0')).length}` : line)).join('\n');
+			const covered = hits.filter((line) => !line.endsWith(',0'));
+			return lines
+				.join('\n')
+				.replace(/^LF:\d+$/m, `LF:${hits.length}`)
+				.replace(/^LH:\d+$/m, `LH:${covered.length}`);
 		})
 		.join('end_of_record\n');
 }
