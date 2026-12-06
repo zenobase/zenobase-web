@@ -42,7 +42,7 @@ async function mountPage(get: (url: string) => Promise<unknown> = bucketWith(buc
 		global: { plugins: [router, vuetify], provide: { [alertKey as symbol]: alertApi, [authKey as symbol]: auth }, stubs: { teleport: true } },
 	});
 	await flushPromises();
-	return { vm: wrapper.vm as unknown as DashboardPageState, alertApi };
+	return { wrapper, vm: wrapper.vm as unknown as DashboardPageState, alertApi };
 }
 
 describe('DashboardPage', () => {
@@ -109,6 +109,37 @@ describe('DashboardPage', () => {
 
 		expect(vm.bucket?.widgets).toHaveLength(1);
 		expect(alertApi.alert.value).toMatchObject({ message: 'Cannot remove the last widget.', level: 'error' });
+	});
+
+	it('holds the tab height while a newly selected widget loads', async () => {
+		let respond: (value: unknown) => void = () => {};
+		const b = bucket({
+			widgets: [
+				{ id: 'w1', type: 'list', placement: 'top', label: 'One' },
+				{ id: 'w2', type: 'list', placement: 'top', label: 'Two' },
+			],
+		});
+		const { wrapper } = await mountPage((url) => {
+			if (url === '/buckets/b1') return Promise.resolve(apiResponse(b));
+			if (decodeURIComponent(url).includes('id:w2'))
+				return new Promise((resolve) => {
+					respond = resolve;
+				});
+			return Promise.resolve(apiResponse({ total: 1 }));
+		});
+		vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(300);
+		const win = () => wrapper.find<HTMLElement>('.widget-window').element;
+
+		await wrapper
+			.findAll('.v-tab')
+			.find((t) => t.text() === 'Two')!
+			.trigger('click');
+		await flushPromises();
+		expect(win().style.minHeight).toBe('300px');
+
+		respond(apiResponse({ total: 1 }));
+		await flushPromises();
+		expect(win().style.minHeight).toBe('');
 	});
 
 	it.each([
