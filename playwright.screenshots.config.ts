@@ -13,6 +13,6 @@ export default defineConfig({
 	use: {
 		...base.use,
 		// '<loopback>' tunnels the browser's localhost to this host's, where vite preview runs.
-		connectOptions: { wsEndpoint: `ws://127.0.0.1:${process.env.PLAYWRIGHT_SERVER_PORT ?? 3333}/`, exposeNetwork: '<loopback>' },
+		connectOptions: { wsEndpoint: process.env.PLAYWRIGHT_WS_ENDPOINT!, exposeNetwork: '<loopback>' },
 	},
 });
