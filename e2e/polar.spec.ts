@@ -48,7 +48,7 @@ async function lineLength(canvas: Locator, angle: number, color: number[]): Prom
 
 async function polarCanvas(page: Page, path: string): Promise<Locator> {
 	await page.goto(path);
-	const canvas = page.locator('.v-window-item--active canvas').first();
+	const canvas = page.locator('.widget-window-item:visible canvas').first();
 	await expect(canvas).toBeVisible();
 	return canvas;
 }

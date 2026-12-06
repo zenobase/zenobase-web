@@ -54,8 +54,7 @@ abbr {
 	font-weight: 700 !important;
 }
 
-.v-tabs-window {
-	overflow: visible;
+.widget-window {
 	padding-top: 12px;
 }
 
