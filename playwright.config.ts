@@ -4,6 +4,8 @@ const port = 4173;
 
 export default defineConfig({
 	testDir: './e2e',
+	// Golden images need the browser in Docker: see playwright.screenshots.config.ts.
+	testIgnore: 'screenshots/**',
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,
 	reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
