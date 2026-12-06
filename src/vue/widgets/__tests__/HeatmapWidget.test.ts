@@ -65,10 +65,13 @@ vi.mock('../../composables/useGoogleMaps', () => {
 	};
 });
 
+const finalize = vi.hoisted(() => vi.fn());
+
 vi.mock('@deck.gl/google-maps', () => ({
 	GoogleMapsOverlay: class {
 		setMap() {}
 		setProps() {}
+		finalize = finalize;
 	},
 }));
 
@@ -114,5 +117,17 @@ describe('HeatmapWidget', () => {
 		await flushPromises();
 
 		expect(wrapper.find('.loading-state').text()).toContain('Loading');
+	});
+
+	it('releases the overlay when reloading and when unmounted', async () => {
+		finalize.mockClear();
+		const { wrapper, dashboard } = mountWidget(HeatmapWidget, settings);
+		await feedData(dashboard, 'w1', { lat_min: 47.3, lon_min: 8.5, lat_max: 47.4, lon_max: 8.6 });
+
+		await feedData(dashboard, 'w1', { lat_min: 47.3, lon_min: 8.5, lat_max: 47.4, lon_max: 8.6 });
+		expect(finalize).toHaveBeenCalledTimes(1);
+
+		wrapper.unmount();
+		expect(finalize).toHaveBeenCalledTimes(2);
 	});
 });

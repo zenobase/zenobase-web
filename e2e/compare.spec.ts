@@ -3,7 +3,7 @@ import { BLUE, findPixels, ORANGE } from './canvas';
 import { expect, openWidget, search, test } from './fixtures';
 import searchResults from './fixtures/search.json' with { type: 'json' };
 
-// Widgets that draw a B series; map and heatmap also do, but need Google Maps.
+// Widgets that draw a B series on a canvas; map.spec.ts covers the map and heatmap.
 const COMPARE_WIDGETS = ['Histogram', 'Timeline', 'Polar', 'Scatter Plot'];
 
 // B (tag:nap) is lower than A in the first bin and higher elsewhere, so each series shows on its own somewhere.

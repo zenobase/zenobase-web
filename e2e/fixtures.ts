@@ -46,12 +46,16 @@ export class MockBackend {
 	}
 }
 
-/** Answers a dashboard search with the result of each requested widget (`facet=id:<widget>,...`). */
+/**
+ * Answers a dashboard search with the result of each requested widget (`facet=id:<widget>,type:<type>,...`), taken
+ * from `results["<widget>:<type>"]` if present, for widgets that send several types of facet, else `results["<widget>"]`.
+ */
 export function search(url: URL, results: { total: number } & Record<string, unknown> = searchResults): Reply {
 	const body: Record<string, unknown> = { total: results.total };
 	for (const facet of url.searchParams.getAll('facet')) {
-		const id = /^id:([^,]+)/.exec(facet)?.[1];
-		if (id && id in results) body[id] = results[id];
+		const [, id, type] = /^id:([^,]+)(?:,type:([^,]+))?/.exec(facet) ?? [];
+		const key = [`${id}:${type}`, id].find((k) => k in results);
+		if (key) body[id] = results[key];
 	}
 	return { body };
 }
@@ -106,7 +110,7 @@ export const test = base.extend<{ loggedIn: boolean; backend: MockBackend }>({
 
 /** Opens a dashboard widget's tab and returns the tab and the widget's content. */
 export async function openWidget(page: Page, label: string) {
-	const tab = page.getByRole('tab').filter({ hasText: label });
+	const tab = page.getByRole('tab').filter({ has: page.getByText(label, { exact: true }) });
 	await tab.click();
 	return { tab, content: page.locator('.widget-panel').filter({ has: tab }).locator('.widget-window-item:visible') };
 }

@@ -26,8 +26,10 @@ let map: google.maps.Map | null = null;
 let bounds: google.maps.LatLngBounds | null = null;
 let boundsB: google.maps.LatLngBounds | null = null;
 let markers: Array<google.maps.marker.AdvancedMarkerElement | google.maps.Rectangle> = [];
+let constraintRectangles: google.maps.Rectangle[] = [];
 let factor = 1.0;
 let boundsUpdateTimeout: ReturnType<typeof setTimeout> | null = null;
+let pointsRequest = 0;
 
 const loading = ref(true);
 const empty = ref(false);
@@ -48,15 +50,17 @@ function drawConstraintBounds(constraints: Array<{ value: string }>, lineColor: 
 		if (c) {
 			const sw = new maps.LatLng(c[0], c[1]);
 			const ne = new maps.LatLng(c[2], c[3]);
-			new maps.Rectangle({
-				strokeColor: lineColor,
-				strokeOpacity: 0.8,
-				strokeWeight: 2,
-				fillOpacity: 0,
-				map,
-				bounds: new maps.LatLngBounds(sw, ne),
-				clickable: false,
-			});
+			constraintRectangles.push(
+				new maps.Rectangle({
+					strokeColor: lineColor,
+					strokeOpacity: 0.8,
+					strokeWeight: 2,
+					fillOpacity: 0,
+					map,
+					bounds: new maps.LatLngBounds(sw, ne),
+					clickable: false,
+				}),
+			);
 		}
 	});
 }
@@ -87,7 +91,10 @@ async function refreshPoints() {
 		factor,
 		filter: boundsFilter(props.settings.filter, bounds),
 	};
+	const request = ++pointsRequest;
 	const [points, pointsB] = await searchPoints<MapPoint>(dashboard, pointsParams);
+	// Drop responses overtaken by a later pan or a reload.
+	if (request !== pointsRequest) return;
 	addPoints(points, pointsB);
 }
 
@@ -100,6 +107,13 @@ function clearMarkers() {
 		}
 	});
 	markers = [];
+}
+
+function clearConstraintRectangles() {
+	constraintRectangles.forEach((rectangle) => {
+		rectangle.setMap(null);
+	});
+	constraintRectangles = [];
 }
 
 function createDot(color: string, count: number): HTMLDivElement {
@@ -248,7 +262,9 @@ async function update(result: SearchResult, resultB?: SearchResult) {
 }
 
 function init() {
+	pointsRequest++;
 	clearMarkers();
+	clearConstraintRectangles();
 	map = null;
 	bounds = null;
 	boundsB = null;
@@ -260,6 +276,7 @@ function init() {
 onBeforeUnmount(() => {
 	if (boundsUpdateTimeout) clearTimeout(boundsUpdateTimeout);
 	clearMarkers();
+	clearConstraintRectangles();
 });
 
 const { failed } = useWidgetData(dashboard, toRef(props, 'active'), params, { init, update });
