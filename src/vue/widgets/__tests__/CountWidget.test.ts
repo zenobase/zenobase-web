@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { flushPromises } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 import CountWidget from '../CountWidget.vue';
-import { feedData, mountWidget } from './helpers';
+import { feedData, mountWidget, searchOffsets } from './helpers';
 
 describe('CountWidget', () => {
 	const settings = { id: 'w1', field: 'tag', limit: 10, order: 'count' };
@@ -34,16 +35,24 @@ describe('CountWidget', () => {
 		expect(wrapper.text()).toContain('No data');
 	});
 
-	it('detects more pages when result exceeds limit', async () => {
+	it('pages through the terms, fetching one extra to detect more', async () => {
 		const { wrapper, dashboard } = mountWidget(CountWidget, { ...settings, limit: 2 });
-		await feedData(dashboard, 'w1', [
-			{ label: 'a', count: 3 },
-			{ label: 'b', count: 2 },
-			{ label: 'c', count: 1 },
-		]);
+		const terms = (...labels: string[]) => labels.map((label) => ({ label, count: 1 }));
+		await feedData(dashboard, 'w1', terms('a', 'b', 'c'));
+		const button = (title: string) => wrapper.find(`button[title="${title}"]`);
 
 		expect(wrapper.findAll('tbody tr')).toHaveLength(2);
-		const nextBtn = wrapper.find('button[title="Next"]');
-		expect(nextBtn.attributes('disabled')).toBeUndefined();
+		expect(button('Previous').attributes('disabled')).toBeDefined();
+
+		vi.mocked(dashboard.search).mockResolvedValue({ w1: terms('c') });
+		await button('Next').trigger('click');
+		await flushPromises();
+
+		expect(wrapper.text()).toContain('3–3');
+		expect(button('Next').attributes('disabled')).toBeDefined();
+
+		await button('Previous').trigger('click');
+
+		expect(searchOffsets(dashboard)).toEqual([0, 2, 0]);
 	});
 });

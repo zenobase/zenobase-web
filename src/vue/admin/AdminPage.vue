@@ -3,9 +3,10 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { AdminBucket, AdminExternalClient, AdminTask, AdminUser, ClusterStatus, Credential, JournalCommand, PaginationParams, SchedulerJob, Snapshot } from '../../types/admin';
 import { param } from '../../utils/helpers';
-import api, { ApiError } from '../api';
+import api from '../api';
 import LoadingState from '../components/LoadingState.vue';
 import { formatAge } from '../utils/formatAge';
+import { runTask as runTaskRequest } from '../utils/runTask';
 
 const route = useRoute();
 const router = useRouter();
@@ -373,41 +374,16 @@ async function refreshTasks(overrides?: Partial<PaginationParams>) {
 
 async function runTask(taskId: string) {
 	tasks.running[taskId] = true;
-	try {
-		const response = await api.get<AdminTask>('/tasks/' + taskId);
-		const credentialsHeader = response.headers('X-Credentials');
-		const linkHeader = response.headers('Link');
-		if (credentialsHeader) {
-			try {
-				const credResponse = await api.post<Credential>('/credentials/', { type: credentialsHeader });
-				if (credResponse.data.authorizationUrl) {
-					window.open(credResponse.data.authorizationUrl);
-				}
-			} catch {
-				// credential creation failed
-			}
-		} else if (linkHeader) {
-			const match = linkHeader.match(/<(.+?)>/);
-			if (match) {
-				window.open(match[1]);
-			}
-		}
-	} catch (e) {
-		if (e instanceof ApiError) {
-			if (e.status === 403) {
-				alert("Couldn't refresh a task. Insufficient quota?");
-			} else if (e.status < 500) {
-				alert("Couldn't refresh a task.");
-			} else {
-				alert("Couldn't refresh a task. Try again later or contact support.");
-			}
-		}
-	} finally {
-		delay(() => {
-			refreshTasks({});
-			delete tasks.running[taskId];
-		});
+	const result = await runTaskRequest(taskId);
+	if (result.outcome === 'authorize') {
+		window.open(result.url);
+	} else if (result.outcome === 'failed') {
+		alert(result.message);
 	}
+	delay(() => {
+		refreshTasks({});
+		delete tasks.running[taskId];
+	});
 }
 
 async function removeTask(taskId: string) {

@@ -112,7 +112,7 @@ export const test = base.extend<{ loggedIn: boolean; backend: MockBackend }>({
 export async function openWidget(page: Page, label: string) {
 	const tab = page.getByRole('tab').filter({ has: page.getByText(label, { exact: true }) });
 	await tab.click();
-	return { tab, content: page.locator('.widget-panel').filter({ has: tab }).locator('.v-window-item--active') };
+	return { tab, content: page.locator('.widget-panel').filter({ has: tab }).locator('.widget-window-item:visible') };
 }
 
 /** Runs `action` and returns the JSON body of the first `method` request it sends. */

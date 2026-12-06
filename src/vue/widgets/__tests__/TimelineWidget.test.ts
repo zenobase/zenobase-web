@@ -69,14 +69,46 @@ describe('TimelineWidget', () => {
 		expect(names).toContain('count-B');
 	});
 
-	it('adds regression line when configured', async () => {
-		const { dashboard, capturedOptions } = mountWithStub({ ...settings, regression: 'linear' });
-		await feedData(dashboard, 'w1', mockData);
-		await flushPromises();
+	it('adds B range bands for avg, leaving gaps where B has no value', async () => {
+		const { dashboard, allCapturedOptions } = mountWithStub({ ...settings, statistic: 'avg' });
+		const { avg: _, ...noAvg } = mockData[1];
+		await feedData(dashboard, 'w1', mockData, [mockData[0], noAvg]);
 
-		const series = (capturedOptions.value as Record<string, unknown>).series as Array<{ type: string; lineStyle?: { type: string } }>;
-		const regressionSeries = series.find((s) => s.lineStyle?.type === 'dotted');
-		expect(regressionSeries).toBeDefined();
+		const series = allCapturedOptions[0].series as Array<{ name: string; data: unknown[] }>;
+		expect(series.find((s) => s.name === 'range-lower-B')?.data).toEqual([
+			[mockData[0].time, 5],
+			[mockData[1].time, null],
+		]);
+		expect(series.find((s) => s.name === 'range-upper-B')?.data).toEqual([
+			[mockData[0].time, 15],
+			[mockData[1].time, null],
+		]);
+	});
+
+	it('adds regression lines for A and B when configured', async () => {
+		const { dashboard, allCapturedOptions } = mountWithStub({ ...settings, regression: 'linear' });
+		await feedData(dashboard, 'w1', mockData, mockData.slice(0, 2));
+
+		const series = allCapturedOptions[0].series as Array<{ lineStyle?: { type: string; color: string } }>;
+		expect(series.filter((s) => s.lineStyle?.type === 'dotted').map((s) => s.lineStyle?.color)).toEqual(['rgb(119, 152, 191)', 'rgb(204, 102, 0)']);
+	});
+
+	it.each([
+		['the settings', undefined, undefined, 'week'],
+		['a month filter', '2024-03', undefined, 'day'],
+		['days shared by A and B', '2024-03-05', '2024-03-09', 'day'],
+		['a range', '[2024-03-05..2024-03-09]', undefined, 'day'],
+		['a relative range', '[-24h..*)', undefined, 'hour'],
+		['the settings when A and B share nothing', '2024-03', '2025', 'week'],
+	])('picks the interval from %s', async (_, a, b, expected) => {
+		const { dashboard } = mountWithStub({ ...settings, interval: 'week' });
+		const constraint = (value?: string) => (field: string) => (field === 'timestamp' && value ? [new Constraint(field, value)] : []);
+		vi.mocked(dashboard.getConstraints).mockImplementation(constraint(a));
+		vi.mocked(dashboard.getConstraintsB).mockImplementation(constraint(b));
+
+		await feedData(dashboard, 'w1', mockData);
+
+		expect(vi.mocked(dashboard.search).mock.calls[0][0]).toEqual([expect.objectContaining({ interval: expected })]);
 	});
 
 	it('shows "None" for empty data', async () => {

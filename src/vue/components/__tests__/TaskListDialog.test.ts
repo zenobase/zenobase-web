@@ -29,7 +29,6 @@ async function open() {
 describe('TaskListDialog', () => {
 	afterEach(() => {
 		vi.useRealTimers();
-		localStorage.clear();
 	});
 
 	it('pages through the tasks', async () => {
@@ -44,6 +43,10 @@ describe('TaskListDialog', () => {
 		expect(get).toHaveBeenLastCalledWith('/buckets/b1/tasks/?offset=10&limit=10');
 		expect(vm.hasPrev()).toBe(true);
 		expect(vm.hasNext()).toBe(false);
+
+		vm.prev();
+
+		expect(get).toHaveBeenLastCalledWith('/buckets/b1/tasks/?offset=0&limit=10');
 	});
 
 	it.each([
@@ -81,49 +84,25 @@ describe('TaskListDialog', () => {
 		expect(vm.tasks?.map((t) => t['@id'])).toEqual(['t2']);
 	});
 
-	it('asks for authorization when the task needs new credentials', async () => {
+	it('offers to authorize a task, and reports the run once the list reloads', async () => {
 		const { wrapper, vm, alertApi, get } = await open();
-		get.mockResolvedValueOnce(apiResponse({ '@id': 't1', type: 'withings-steps' }, { 'X-Credentials': 'withings' }));
-		const post = vi.spyOn(api, 'post').mockResolvedValue(apiResponse({ '@id': 'c1', authorizationUrl: 'https://withings.example/auth' }));
+		get.mockResolvedValueOnce(apiResponse({ '@id': 't1', type: 'lastfm-tracks' }, { Link: '<https://last.example/auth>' }));
 
 		await vm.runTask('t1');
 
-		expect(post).toHaveBeenCalledWith('/credentials/', { type: 'withings' });
-		expect(localStorage.getItem('credentials')).toBe('c1');
-		expect(alertApi.alert.value).toMatchObject({ message: 'withings requires authorization', action: { label: 'Authorize', url: 'https://withings.example/auth' } });
+		expect(alertApi.alert.value).toMatchObject({ message: 'lastfm-tracks requires authorization', action: { label: 'Authorize', url: 'https://last.example/auth' } });
 		expect(wrapper.emitted('task-ran')).toBeUndefined();
 		vi.advanceTimersByTime(1000);
 		expect(wrapper.emitted('task-ran')).toHaveLength(1);
 	});
 
-	it('links to the authorization page from the Link header', async () => {
-		const { vm, alertApi, get } = await open();
-		get.mockResolvedValueOnce(apiResponse({ '@id': 't1', type: 'lastfm-tracks' }, { Link: '<https://last.example/auth>; rel="authorize"' }));
-
-		await vm.runTask('t1');
-
-		expect(alertApi.alert.value).toMatchObject({ message: 'lastfm-tracks requires authorization', action: { url: 'https://last.example/auth' } });
-	});
-
-	it.each([
-		[403, "Couldn't refresh a task. Insufficient quota?"],
-		[409, "Couldn't refresh a task."],
-		[502, "Couldn't refresh a task. Try again later or contact support."],
-	])('explains a failed run (%d)', async (status, message) => {
+	it('shows why a run failed until a later run succeeds', async () => {
 		const { vm, get } = await open();
-		get.mockRejectedValueOnce(new ApiError(status, null));
-
+		get.mockRejectedValueOnce(new ApiError(403, null));
 		await vm.runTask('t1');
+		expect(vm.message).toBe("Couldn't refresh a task. Insufficient quota?");
 
-		expect(vm.message).toBe(message);
-	});
-
-	it('clears an earlier run error when a later run succeeds', async () => {
-		const { vm, get } = await open();
-		get.mockRejectedValueOnce(new ApiError(409, null));
-		await vm.runTask('t1');
 		get.mockResolvedValueOnce(apiResponse({ '@id': 't1', type: 'withings-steps' }));
-
 		await vm.runTask('t1');
 
 		expect(vm.message).toBe('');

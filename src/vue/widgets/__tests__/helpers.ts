@@ -103,3 +103,8 @@ export function mountChartWidget(component: Component, settings: Record<string, 
 	const { Stub, ...stub } = createEChartsStub();
 	return { ...mountWidget(component, settings, { stubs: { EChartsChart: Stub } }), ...stub };
 }
+
+/** The offsets of every search the widget made, in order. */
+export function searchOffsets(dashboard: DashboardApi): number[] {
+	return vi.mocked(dashboard.search).mock.calls.map(([[p]]) => (p as { offset?: number }).offset ?? 0);
+}
