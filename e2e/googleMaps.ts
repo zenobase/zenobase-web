@@ -114,6 +114,7 @@ function fakeGoogleMaps() {
 	class GoogleMap extends MVCObject {
 		fitted = new LatLngBounds();
 		overlays = new Set<OverlayView>();
+		markers = new Set<AdvancedMarkerElement>();
 		overlayLayer = document.createElement('div');
 		controls: Array<{ push(el: HTMLElement): void }>;
 		private inner = document.createElement('div');
@@ -161,6 +162,7 @@ function fakeGoogleMaps() {
 			this.center = { x: (sw.x + ne.x) / 2, y: (sw.y + ne.y) / 2 };
 			setTimeout(() => {
 				for (const overlay of this.overlays) overlay.draw();
+				for (const marker of this.markers) marker.draw();
 				this.trigger('bounds_changed');
 			});
 		}
@@ -220,10 +222,31 @@ function fakeGoogleMaps() {
 		}
 	}
 
+	// Draws its content at its position, anchored bottom centre like the real marker.
 	class AdvancedMarkerElement {
-		constructor(options: object) {
+		position!: { lat: number; lng: number };
+		content!: HTMLElement;
+		private current: GoogleMap | null = null;
+		constructor({ map, ...options }: { map: GoogleMap | null }) {
 			Object.assign(this, options);
 			recorded.markers.push(this);
+			this.map = map;
+		}
+		get map() {
+			return this.current;
+		}
+		set map(map: GoogleMap | null) {
+			this.current?.markers.delete(this);
+			this.content?.remove();
+			this.current = map;
+			map?.markers.add(this);
+			this.draw();
+		}
+		draw() {
+			if (!this.current) return;
+			const { x, y } = this.current.toPixel(new LatLng(this.position.lat, this.position.lng));
+			this.content.style.cssText += `;position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-100%)`;
+			this.current.overlayLayer.append(this.content);
 		}
 	}
 
