@@ -13,7 +13,7 @@ After the last edit, run `pnpm lint:fix`; `pnpm lint` only reports. In a worktre
 
 ## Deployment
 
-Merging to `main` deploys the app to production. Infra changes in `infra/` are deployed by hand with `./deploy.sh` (`pulumi up` on the `prod` stack) before merging. Never run `./deploy.sh`, `pulumi up` or the Deploy workflow yourself.
+Merging to `main` deploys the app to production. Infra changes in `infra/` are deployed by hand with `./deploy.sh` (`pulumi up` on the `prod` stack) before merging. Account-level AWS resources and the Auth0 tenant docs live in [zenobase-infra](https://github.com/zenobase/zenobase-infra), also applied by hand. Never run `./deploy.sh`, `pulumi up` or the Deploy workflow yourself.
 
 ## Git
 
