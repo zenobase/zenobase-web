@@ -14,9 +14,11 @@ TypeScript / Vue 3 / Vuetify SPA, built with Vite. Backend: [zenobase/zenobase](
 
 After the last edit, run `pnpm lint:fix` (`biome check --write .`). `pnpm lint` only reports. In a worktree under `.claude/worktrees/`, Biome may reject the nested `biome.json`; then run `npx biome check --write <changed-files>` instead. The pre-commit hook runs `pnpm lint` and `pnpm typecheck`.
 
-## Infrastructure
+## Deployment
 
-Pulumi (TypeScript) lives in `infra/`, with a mandatory compliance policy pack in `infra/policy/`. Infra changes are deployed by hand with `./deploy.sh`; never run it, `pulumi up` or the Deploy workflow yourself.
+Merging to `main` deploys the app: the Build workflow uploads the assets to S3, then the Deploy workflow points CloudFront at them and invalidates the cache.
+
+Pulumi (TypeScript) lives in `infra/`, with a mandatory compliance policy pack in `infra/policy/`. Infra changes are deployed by hand with `./deploy.sh` (`pulumi up` on the `prod` stack) before merging; never run it, `pulumi up` or the Deploy workflow yourself.
 
 ## Git
 
