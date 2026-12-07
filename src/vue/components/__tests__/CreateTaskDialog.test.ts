@@ -6,7 +6,7 @@ import CreateTaskDialog from '../CreateTaskDialog.vue';
 
 interface CreateTaskDialogState {
 	types: Array<{ id: string }>;
-	selectedType: { id: string };
+	selectedType: { id: string; disclosure?: string };
 	settings: Record<string, unknown>;
 	message: string;
 	create(): Promise<void>;
@@ -26,10 +26,10 @@ describe('CreateTaskDialog', () => {
 	});
 
 	it('resolves the defaults of the initial task type', async () => {
-		const { vm } = await open('google-activities');
+		const { vm } = await open('google-health-activities');
 
-		expect(vm.selectedType.id).toBe('google-activities');
-		expect(vm.settings).toEqual({ timezone: 'America/Los_Angeles', derived: false, metric: true, marker: '2025-05-01' });
+		expect(vm.selectedType.id).toBe('google-health-activities');
+		expect(vm.settings).toEqual({ timezone: 'America/Los_Angeles', metric: true, marker: '2025-05-01' });
 	});
 
 	it.each([
@@ -40,6 +40,14 @@ describe('CreateTaskDialog', () => {
 		const { vm } = await open(type);
 
 		expect(vm.settings['marker']).toBe(marker);
+	});
+
+	it('discloses how Google Health data is used, but not for other types', async () => {
+		const { vm } = await open('google-health-steps');
+		expect(vm.selectedType.disclosure).toContain('step count data from Google Health');
+
+		vm.selectedType = vm.types.find((t) => t.id === 'goodreads')!;
+		expect(vm.selectedType.disclosure).toBeUndefined();
 	});
 
 	it('defaults timezones to the local one', async () => {
