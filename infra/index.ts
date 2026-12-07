@@ -165,10 +165,9 @@ const distribution = new aws.cloudfront.Distribution("zenobase-web", {
         sslSupportMethod: "sni-only",
         minimumProtocolVersion: "TLSv1.2_2021",
     },
-    // Proxy backend routes that are accessed via browser navigation
-    // (not $http), so they bypass the apiBaseUrlInterceptor:
-    // - /oauth/callback/* — third-party OAuth providers redirect here
-    // - /to — outbound redirect links in the frontend (<a href="/to?url=...">)
+    // Third-party OAuth providers redirect to /oauth/callback/* via browser
+    // navigation (not $http), so it's proxied to the backend, which answers
+    // with a bodyless 303 back to the SPA.
     orderedCacheBehaviors: apiHostname ? [
         {
             pathPattern: "/oauth/callback/*",
@@ -180,24 +179,7 @@ const distribution = new aws.cloudfront.Distribution("zenobase-web", {
                 queryString: true,
                 cookies: { forward: "none" },
             },
-            functionAssociations: [{
-                eventType: "viewer-request",
-                functionArn: wwwRedirect.arn,
-            }],
-            defaultTtl: 0,
-            minTtl: 0,
-            maxTtl: 0,
-        },
-        {
-            pathPattern: "/to",
-            allowedMethods: ["GET", "HEAD", "OPTIONS"],
-            cachedMethods: ["GET", "HEAD"],
-            targetOriginId: "api",
-            viewerProtocolPolicy: "redirect-to-https",
-            forwardedValues: {
-                queryString: true,
-                cookies: { forward: "none" },
-            },
+            responseHeadersPolicyId: securityHeadersPolicy.id,
             functionAssociations: [{
                 eventType: "viewer-request",
                 functionArn: wwwRedirect.arn,
