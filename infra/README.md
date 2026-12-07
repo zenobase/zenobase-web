@@ -5,7 +5,7 @@ The Pulumi program in this directory manages the following AWS resources:
 - CloudFront, serves the web app from S3
 - S3 bucket for storing web app assets
 
-Account-level resources shared with the backend (IAM users and OIDC provider, Route 53 zone, ACM certificate, SES identities, CloudTrail, AWS Config, GuardDuty) are managed in [zenobase-infra](https://github.com/zenobase/zenobase-infra).
+Account-level resources shared with the backend (IAM users and OIDC provider, Route 53 zone, ACM certificate, SES identities, CloudTrail, AWS Config, GuardDuty) are managed in [zenobase-infra](https://github.com/zenobase/zenobase-infra), which also documents the [Auth0 tenant](https://github.com/zenobase/zenobase-infra/tree/main/auth0).
 
 ## Prerequisites
 
