@@ -41,7 +41,13 @@ interface TaskType {
 	id: string;
 	description: string;
 	url?: string;
+	// Shown before the user authorizes, for providers whose policies require telling users how their data is used
+	disclosure?: string;
 	fields: SettingsField[];
+}
+
+function googleHealthDisclosure(data: string): string {
+	return `Zenobase collects ${data} data from Google Health to store it as events in this bucket, so that you can chart, analyze and export it.`;
 }
 
 function markerDefault(spec: string): string {
@@ -87,6 +93,7 @@ const types: TaskType[] = [
 		id: 'google-health-activities',
 		description: 'Creates an event for each exercise session recorded in Google Health.',
 		url: 'https://health.google/',
+		disclosure: googleHealthDisclosure('exercise'),
 		fields: [
 			{ key: 'timezone', label: 'Timezone', type: 'select', default: null, options: 'timezone', required: true },
 			{
@@ -106,6 +113,7 @@ const types: TaskType[] = [
 		id: 'google-health-burn',
 		description: 'Creates an event for the number of calories burned each day or hour.',
 		url: 'https://health.google/',
+		disclosure: googleHealthDisclosure('calories burned'),
 		fields: [
 			{ key: 'timezone', label: 'Timezone', type: 'select', default: null, options: 'timezone', required: true },
 			{ key: 'tag', label: 'Tag', type: 'text', default: 'burn', required: true },
@@ -126,6 +134,7 @@ const types: TaskType[] = [
 		id: 'google-health-cardio',
 		description: 'Creates an event for the daily resting heart rate, or the hourly heart rate.',
 		url: 'https://health.google/',
+		disclosure: googleHealthDisclosure('heart rate'),
 		fields: [
 			{ key: 'timezone', label: 'Timezone', type: 'select', default: null, options: 'timezone', required: true },
 			{ key: 'tag', label: 'Tag', type: 'text', default: 'heart rate', required: true },
@@ -146,6 +155,7 @@ const types: TaskType[] = [
 		id: 'google-health-food',
 		description: 'Creates an event for each nutrition entry.',
 		url: 'https://health.google/',
+		disclosure: googleHealthDisclosure('nutrition'),
 		fields: [
 			{ key: 'timezone', label: 'Timezone', type: 'select', default: null, options: 'timezone', required: true },
 			{ key: 'tag', label: 'Tag', type: 'text', default: 'food', required: true },
@@ -156,6 +166,7 @@ const types: TaskType[] = [
 		id: 'google-health-hrv',
 		description: 'Creates an event for the daily heart rate variability (RMSSD).',
 		url: 'https://health.google/',
+		disclosure: googleHealthDisclosure('heart rate variability'),
 		fields: [
 			{ key: 'timezone', label: 'Timezone', type: 'select', default: null, options: 'timezone', required: true },
 			{ key: 'tag', label: 'Tag', type: 'text', default: 'hrv', required: true },
@@ -166,6 +177,7 @@ const types: TaskType[] = [
 		id: 'google-health-respiratory',
 		description: 'Creates an event for each respiratory rate measurement.',
 		url: 'https://health.google/',
+		disclosure: googleHealthDisclosure('respiratory rate'),
 		fields: [
 			{ key: 'timezone', label: 'Timezone', type: 'select', default: null, options: 'timezone', required: true },
 			{ key: 'tag', label: 'Tag', type: 'text', default: 'respiration', required: true },
@@ -176,6 +188,7 @@ const types: TaskType[] = [
 		id: 'google-health-sleep',
 		description: 'Creates an event for each period of sleep.',
 		url: 'https://health.google/',
+		disclosure: googleHealthDisclosure('sleep'),
 		fields: [
 			{ key: 'timezone', label: 'Timezone', type: 'select', default: null, options: 'timezone', required: true },
 			{ key: 'tag', label: 'Tag', type: 'text', default: 'sleep', required: true },
@@ -186,6 +199,7 @@ const types: TaskType[] = [
 		id: 'google-health-spo2',
 		description: 'Creates an event for the daily oxygen saturation.',
 		url: 'https://health.google/',
+		disclosure: googleHealthDisclosure('blood oxygen'),
 		fields: [
 			{ key: 'timezone', label: 'Timezone', type: 'select', default: null, options: 'timezone', required: true },
 			{ key: 'tag', label: 'Tag', type: 'text', default: 'spo2', required: true },
@@ -196,6 +210,7 @@ const types: TaskType[] = [
 		id: 'google-health-steps',
 		description: 'Creates an event for the number of steps each day or hour.',
 		url: 'https://health.google/',
+		disclosure: googleHealthDisclosure('step count'),
 		fields: [
 			{ key: 'timezone', label: 'Timezone', type: 'select', default: null, options: 'timezone', required: true },
 			{ key: 'tag', label: 'Tag', type: 'text', default: 'steps', required: true },
@@ -214,8 +229,9 @@ const types: TaskType[] = [
 	},
 	{
 		id: 'google-health-temperature',
-		description: 'Creates an event for the nightly skin temperature derivation.',
+		description: 'Creates an event for the nightly skin temperature.',
 		url: 'https://health.google/',
+		disclosure: googleHealthDisclosure('skin temperature'),
 		fields: [
 			{ key: 'timezone', label: 'Timezone', type: 'select', default: null, options: 'timezone', required: true },
 			{ key: 'tag', label: 'Tag', type: 'text', default: 'temperature', required: true },
@@ -236,6 +252,7 @@ const types: TaskType[] = [
 		id: 'google-health-weight',
 		description: 'Creates an event for each body weight and body fat measurement.',
 		url: 'https://health.google/',
+		disclosure: googleHealthDisclosure('weight and body fat'),
 		fields: [
 			{ key: 'timezone', label: 'Timezone', type: 'select', default: null, options: 'timezone', required: true },
 			{ key: 'tag', label: 'Tag', type: 'text', default: 'weight', required: true },
@@ -586,6 +603,7 @@ watch(
 						<v-checkbox v-else-if="field.type === 'checkbox'" :label="field.checkboxLabel" v-model="settings[field.key]" />
 						<v-select v-else-if="field.type === 'select'" :label="field.required ? field.label + ' *' : field.label" :items="getSelectOptions(field)" item-title="label" item-value="value" v-model="settings[field.key]" :required="field.required" :clearable="!field.required" :hint="field.help" :persistent-hint="!!field.help" />
 					</template>
+					<v-alert v-if="selectedType.disclosure" type="info" variant="tonal" density="compact">{{ selectedType.disclosure }}</v-alert>
 				</v-card-text>
 				<v-card-actions>
 					<v-spacer />

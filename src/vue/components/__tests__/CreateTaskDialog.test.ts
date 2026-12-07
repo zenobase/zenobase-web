@@ -6,7 +6,7 @@ import CreateTaskDialog from '../CreateTaskDialog.vue';
 
 interface CreateTaskDialogState {
 	types: Array<{ id: string }>;
-	selectedType: { id: string };
+	selectedType: { id: string; disclosure?: string };
 	settings: Record<string, unknown>;
 	message: string;
 	create(): Promise<void>;
@@ -40,6 +40,14 @@ describe('CreateTaskDialog', () => {
 		const { vm } = await open(type);
 
 		expect(vm.settings['marker']).toBe(marker);
+	});
+
+	it('discloses how Google Health data is used, but not for other types', async () => {
+		const { vm } = await open('google-health-steps');
+		expect(vm.selectedType.disclosure).toContain('step count data from Google Health');
+
+		vm.selectedType = vm.types.find((t) => t.id === 'goodreads')!;
+		expect(vm.selectedType.disclosure).toBeUndefined();
 	});
 
 	it('defaults timezones to the local one', async () => {
