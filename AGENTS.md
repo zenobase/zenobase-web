@@ -6,6 +6,7 @@ Backend: [zenobase/zenobase](https://github.com/zenobase/zenobase).
 
 - Install with `pnpm install --frozen-lockfile`.
 - `pnpm test:e2e` runs Playwright against a mocked backend (`e2e/fixtures/`), not the real API. Any request without a mock, and any console error, fails the test.
+- `pnpm test:e2e:screenshots` compares golden images (`e2e/screenshots/`) and needs Docker: the browser runs in Playwright's Linux image so images match CI. After an intended visual change, run it with `--update-snapshots` and commit the PNGs.
 
 ## Formatting
 

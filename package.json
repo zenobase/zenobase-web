@@ -20,6 +20,7 @@
     "test:watch": "TZ=America/Los_Angeles vitest",
     "test:e2e": "playwright test",
     "test:e2e:coverage": "E2E_COVERAGE=1 playwright test",
+    "test:e2e:screenshots": "scripts/screenshots.sh",
     "typecheck": "vue-tsc --noEmit && tsc --noEmit -p e2e",
     "prepare": "husky"
   },
