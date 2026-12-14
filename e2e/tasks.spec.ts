@@ -52,8 +52,9 @@ test('lists, runs, deletes and creates tasks', async ({ page, backend }) => {
 
 	await dialog.getByTitle('Create Task...').click();
 	const create = page.getByRole('dialog').filter({ hasText: 'Type' });
+	// A new task runs right away.
+	const ranNew = page.waitForRequest((r) => r.url().endsWith('/tasks/t2'));
 	const body = await sentBody(page, 'POST', () => create.getByRole('button', { name: 'Save' }).click());
 	expect(body).toEqual({ type: 'demo', bucket: 'b1', settings: { tag: 'demo' } });
-	// A new task runs right away.
-	await page.waitForRequest((r) => r.url().endsWith('/tasks/t2'));
+	await ranNew;
 });
