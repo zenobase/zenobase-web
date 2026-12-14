@@ -6,6 +6,7 @@ import type { Bucket, WidgetSettings } from '../types';
 import { Constraint } from '../utils/constraint';
 import { param } from '../utils/helpers';
 import api from './api';
+import { chunkLoadOutcome } from './chunkLoadError';
 import LoadingState from './components/LoadingState.vue';
 import { alertKey, useAlert } from './composables/useAlert';
 import { authKey, useAuth } from './composables/useAuth';
@@ -24,6 +25,16 @@ const alertApi = useAlert(async (commandId: string) => {
 provide(alertKey, alertApi);
 
 const { isStale } = useVersionCheck();
+
+// router.ts reloads when a lazy route fails to load; say so when it can't.
+router.onError((error) => {
+	const outcome = chunkLoadOutcome(error);
+	if (outcome === 'offline') {
+		alertApi.show("Couldn't load the page. Check your connection and try again.", 'error');
+	} else if (outcome === 'failed') {
+		alertApi.show("Couldn't load the page. Please reload and try again.", 'error');
+	}
+});
 
 function reload() {
 	window.location.reload();

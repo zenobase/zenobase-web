@@ -5,6 +5,8 @@ import { createVuetify } from 'vuetify';
 import type { User } from '../../types';
 import App from '../App.vue';
 import api from '../api';
+import { recoverFromChunkLoadError } from '../chunkLoadError';
+import type { AlertApi } from '../composables/useAlert';
 import type { AuthApi } from '../composables/useAuth';
 import productionRouter from '../router';
 import { apiResponse } from './mount';
@@ -73,5 +75,28 @@ describe('App', () => {
 		};
 
 		expect([valid(''), valid('tag:sleep|rating:[3..5]'), valid('tag:sleep|sleep')]).toEqual([true, true, false]);
+	});
+
+	it.each([
+		[false, "Couldn't load the page. Check your connection and try again."],
+		[true, "Couldn't load the page. Please reload and try again."],
+	])('tells the user when a page fails to load and is not reloaded (online: %s)', async (online, message) => {
+		vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(online);
+		sessionStorage.setItem('chunkReloadAt', String(Date.now())); // already reloaded, so don't again
+		const router = createRouter({
+			history: createMemoryHistory(),
+			routes: [
+				{ path: '/', component: { render: () => null } },
+				{ path: '/broken', component: () => Promise.reject(new Error('Unable to preload CSS for /assets/Broken.css')) },
+			],
+		});
+		router.onError((error) => recoverFromChunkLoadError(error, '#/broken', vi.fn()));
+		const wrapper = mount(App, { global: { plugins: [router, vuetify] } });
+		const vm = wrapper.vm as unknown as { alertApi: AlertApi };
+
+		await router.push('/broken').catch(() => {});
+		await flushPromises();
+
+		expect(vm.alertApi.alert.value).toMatchObject({ message, level: 'error' });
 	});
 });

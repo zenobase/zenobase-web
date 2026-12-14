@@ -5,6 +5,7 @@ import * as Sentry from '@sentry/vue';
 import { createApp } from 'vue';
 import App from './App.vue';
 import { auth0Config, isLocalDev } from './authClient';
+import { isRecoveredChunkLoadError } from './chunkLoadError';
 import vuetify from './plugins/vuetify';
 import router from './router';
 
@@ -17,6 +18,7 @@ if (el) {
 		dsn: import.meta.env.VITE_SENTRY_DSN,
 		integrations: [Sentry.browserTracingIntegration({ router }), Sentry.captureConsoleIntegration({ levels: ['error'] })],
 		tracesSampleRate: 1.0,
+		beforeSend: (event, hint) => (isRecoveredChunkLoadError(hint.originalException) ? null : event),
 		// Sentry 11 collects everything when unset; this app holds personal tracking data, so opt out explicitly.
 		dataCollection: {
 			userInfo: false,
