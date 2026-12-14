@@ -15,6 +15,10 @@ export default defineConfig({
 			telemetry: false,
 		}),
 	],
+	optimizeDeps: {
+		// Auto-imported, so the dep scanner misses them, and a lazy page's first visit would reload the app.
+		include: ['vuetify/components/*'],
+	},
 	test: {
 		globals: true,
 		environment: 'jsdom',
