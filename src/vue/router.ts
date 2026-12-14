@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
+import { isChunkLoadError, recoverFromChunkLoadError } from './chunkLoadError';
 import HomePage from './pages/HomePage.vue';
 
 const router = createRouter({
@@ -27,6 +28,14 @@ const router = createRouter({
 router.beforeEach((to) => {
 	const title = to.meta.title ? `${to.meta.title} | Zenobase` : 'Zenobase';
 	document.title = title as string;
+});
+
+// Registered here so it runs before Sentry's own router.onError handler, which reports the error unless
+// beforeSend sees it was recovered.
+router.onError((error, to) => {
+	if (isChunkLoadError(error)) {
+		recoverFromChunkLoadError(error, router.resolve(to).href);
+	}
 });
 
 export default router;
