@@ -15,6 +15,11 @@ export default defineConfig({
 			telemetry: false,
 		}),
 	],
+	optimizeDeps: {
+		// Vuetify components are auto-imported, out of sight of the dep scanner, so without this Vite optimizes
+		// those of a lazy-loaded page on its first visit, failing that import and reloading the app.
+		include: ['vuetify/components/*'],
+	},
 	test: {
 		globals: true,
 		environment: 'jsdom',
