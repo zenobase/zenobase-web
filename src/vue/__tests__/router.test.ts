@@ -24,12 +24,11 @@ describe('router', () => {
 	});
 
 	it('handles a lazy route that fails to load', async () => {
-		vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false); // offline, so it doesn't reload the test page
+		vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false); // so it doesn't reload the test page
 		const error = new Error('Unable to preload CSS for /assets/Broken.css');
 		router.addRoute({ path: '/broken', component: () => Promise.reject(error) });
 
 		await expect(router.push('/broken')).rejects.toBe(error);
 		expect(chunkLoadOutcome(error)).toBe('offline');
-		vi.restoreAllMocks();
 	});
 });

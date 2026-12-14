@@ -1,5 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
-import { isChunkLoadError, recoverFromChunkLoadError } from './chunkLoadError';
+import { recoverFromChunkLoadError } from './chunkLoadError';
 import HomePage from './pages/HomePage.vue';
 
 const router = createRouter({
@@ -30,12 +30,7 @@ router.beforeEach((to) => {
 	document.title = title as string;
 });
 
-// Registered here so it runs before Sentry's own router.onError handler, which reports the error unless
-// beforeSend sees it was recovered.
-router.onError((error, to) => {
-	if (isChunkLoadError(error)) {
-		recoverFromChunkLoadError(error, router.resolve(to).href);
-	}
-});
+// Registered here, before Sentry's router.onError, so beforeSend sees the outcome.
+router.onError((error, to) => recoverFromChunkLoadError(error, router.resolve(to).href));
 
 export default router;

@@ -26,7 +26,7 @@ provide(alertKey, alertApi);
 
 const { isStale } = useVersionCheck();
 
-// router.ts reloads the page when a lazy route fails to load; tell the user when it can't.
+// router.ts reloads when a lazy route fails to load; say so when it can't.
 router.onError((error) => {
 	const outcome = chunkLoadOutcome(error);
 	if (outcome === 'offline') {

@@ -90,7 +90,6 @@ describe('App', () => {
 				{ path: '/broken', component: () => Promise.reject(new Error('Unable to preload CSS for /assets/Broken.css')) },
 			],
 		});
-		// stands in for the production router's handler
 		router.onError((error) => recoverFromChunkLoadError(error, '#/broken', vi.fn()));
 		const wrapper = mount(App, { global: { plugins: [router, vuetify] } });
 		const vm = wrapper.vm as unknown as { alertApi: AlertApi };
@@ -99,7 +98,5 @@ describe('App', () => {
 		await flushPromises();
 
 		expect(vm.alertApi.alert.value).toMatchObject({ message, level: 'error' });
-		vi.restoreAllMocks();
-		sessionStorage.clear();
 	});
 });
