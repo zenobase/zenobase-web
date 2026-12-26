@@ -26,7 +26,7 @@ export default defineConfig({
 		pool: 'vmThreads',
 		setupFiles: ['./src/vue/__tests__/setup.ts'],
 		restoreMocks: true,
-		exclude: ['**/node_modules/**', '**/.git/**', 'e2e/**'],
+		exclude: ['**/node_modules/**', '**/.git/**', '.claude/**', 'e2e/**'],
 		server: {
 			deps: {
 				inline: ['vuetify'],
