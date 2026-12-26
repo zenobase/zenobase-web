@@ -55,6 +55,7 @@ describe('runTask', () => {
 
 	it.each([
 		[new ApiError(403, null), "Couldn't refresh a task. Insufficient quota?"],
+		[new ApiError(424, { message: 'Last.fm refused access: Pro Required' }), "Couldn't refresh a task. Last.fm refused access: Pro Required"],
 		[new ApiError(409, null), "Couldn't refresh a task."],
 		[new ApiError(502, null), "Couldn't refresh a task. Try again later or contact support."],
 		[new TypeError('Failed to fetch'), "Couldn't refresh a task. Try again later or contact support."],

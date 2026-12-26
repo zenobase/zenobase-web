@@ -27,6 +27,8 @@ export async function runTask(taskId: string): Promise<TaskRunResult> {
 	} catch (e) {
 		const status = e instanceof ApiError ? e.status : undefined;
 		if (status === 403) return { outcome: 'failed', message: "Couldn't refresh a task. Insufficient quota?" };
+		// The data source refused access; the server says why.
+		if (status === 424) return { outcome: 'failed', message: `Couldn't refresh a task. ${((e as ApiError).data as { message: string }).message}` };
 		if (status && status < 500) return { outcome: 'failed', message: "Couldn't refresh a task." };
 		return { outcome: 'failed', message: "Couldn't refresh a task. Try again later or contact support." };
 	}
