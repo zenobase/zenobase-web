@@ -263,9 +263,7 @@ const githubActionsRole = new aws.iam.Role("GitHubActionsZenobaseWeb", {
                 Condition: {
                     StringEquals: {
                         "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-                    },
-                    StringLike: {
-                        "token.actions.githubusercontent.com:sub": "repo:zenobase/zenobase-web:*",
+                        "token.actions.githubusercontent.com:sub": "repo:zenobase/zenobase-web:environment:prod",
                     },
                 },
             }],

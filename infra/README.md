@@ -76,5 +76,11 @@ pulumi config set certificateArn <arn>
    gh variable set AWS_REGION --body "us-east-1"
    gh variable set S3_BUCKET --body "$(pulumi stack output bucketName)"
    ```
-3. Create a DNS CNAME record pointing `zenobase.com` to the CloudFront distribution (`pulumi stack output domainName`).
-4. Push to `main` to trigger the CI workflow (builds and uploads to S3).
+3. Create the `prod` GitHub environment, limited to `main`, and store a Pulumi access token in it. The role only trusts jobs running in it.
+   ```sh
+   gh api -X PUT repos/zenobase/zenobase-web/environments/prod --input - <<< '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+   gh api -X POST repos/zenobase/zenobase-web/environments/prod/deployment-branch-policies -f name=main -f type=branch
+   gh secret set PULUMI_ACCESS_TOKEN --env prod
+   ```
+4. Create a DNS CNAME record pointing `zenobase.com` to the CloudFront distribution (`pulumi stack output domainName`).
+5. Push to `main` to trigger the CI workflow (builds and uploads to S3).
