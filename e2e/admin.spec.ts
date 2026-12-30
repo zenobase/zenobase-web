@@ -30,6 +30,19 @@ test('lists and undoes journal commands, and lists users', async ({ page, backen
 	await expect(page.getByRole('row').filter({ hasText: user.email })).toContainText(user.name);
 });
 
+test('filters on a suspended user', async ({ page, backend }) => {
+	const suspended = { ...user, '@id': 'u2', name: 'mallory', email: 'mallory@example.com', suspended: true };
+	backend.on('GET', '/users/', { body: { total: 2, users: [user, suspended] } });
+	backend.on('GET', '/users/u2', { body: suspended });
+
+	await page.goto('/admin/#/users');
+	await page.getByRole('row').filter({ hasText: suspended.email }).getByText(suspended.name, { exact: true }).click();
+
+	await expect(page).toHaveURL(/users\?q=u2$/);
+	await expect(page.getByRole('row').filter({ hasText: suspended.email })).toBeVisible();
+	await expect(page.getByRole('row').filter({ hasText: user.email })).toHaveCount(0);
+});
+
 test('switches to read-only mode', async ({ page, backend }) => {
 	backend.on('GET', '/journal/', { body: { total: 0, commands: [] } });
 	backend.on('POST', '/status', {});
