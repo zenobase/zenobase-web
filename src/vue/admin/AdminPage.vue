@@ -731,8 +731,7 @@ function blurOnEnter(event: KeyboardEvent) {
 							<tbody>
 								<tr v-for="user in users.items" :key="user['@id'] as string" @contextmenu.prevent="onLongPress(user['@id'] as string)">
 									<td>
-										<a v-if="!user.suspended" @click="setConstraint(user['@id'] as string)" :class="user.superuser ? 'b' : undefined">{{ user.name }}</a>
-										<span v-else style="color: gray">{{ user.name }}</span>
+										<a @click="setConstraint(user['@id'] as string)" :class="{ b: user.superuser }" :style="{ color: user.suspended ? 'gray' : undefined }">{{ user.name }}</a>
 									</td>
 									<td>
 										<a :href="`mailto:${user.email}`">{{ user.email }}</a>
