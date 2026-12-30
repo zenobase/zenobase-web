@@ -61,6 +61,8 @@ jobs:
           comment-on-summary: true
           stack-name: prod
           work-dir: infra
+          policyPacks: ./policy
+          policyPackConfigs: ./policy/config.json
           config-map: >
             webOriginPath:
               value: /${{ github.event.workflow_run.head_sha || github.sha }}
