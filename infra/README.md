@@ -38,7 +38,7 @@ pulumi config set certificateArn <arn>
 
 ## Bootstrap
 
-1. Run `pulumi up` to create all infrastructure (S3 bucket, CloudFront distribution, GitHub Actions IAM role).
+1. Run `../deploy.sh` to create all infrastructure (S3 bucket, CloudFront distribution, GitHub Actions IAM role).
 2. Set GitHub Actions variables:
    ```sh
    gh variable set AWS_ROLE_ARN --body "$(pulumi stack output githubActionsRoleArn)"
