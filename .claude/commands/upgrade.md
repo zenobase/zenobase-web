@@ -28,5 +28,3 @@ decisions on any major-version bumps, follow-up notes.
   outside the sandbox if blocked.
 - **Node.js / pnpm** — `.nvmrc` and the `engines` field in `package.json`, and
   GitHub Actions (then re-run `gh actions-lock --no-narrow`).
-  Stay on pnpm 11.x (npm dist-tag `latest-11`, not `latest`): a deliberate hold
-  until pnpm 12 matures, not an incompatibility.
