@@ -149,9 +149,7 @@ function getWidgets(placement: string): WidgetSettings[] {
 	return bucket.value?.widgets?.filter((w: WidgetSettings) => w.placement === placement) ?? [];
 }
 
-function hasWidgets(placement: string): boolean {
-	return getWidgets(placement).length > 0;
-}
+const visiblePlacements = computed(() => ['top', 'left', 'right'].filter((placement) => dirty.value || getWidgets(placement).length > 0));
 
 function getComponent(type: string): Component | null {
 	return WIDGET_COMPONENTS[type] || null;
@@ -504,43 +502,17 @@ watch(
 			<!-- Error state -->
 			<v-empty-state v-if="dashboard.total.value < 0" icon="mdi-alert-circle-outline" headline="Couldn't load data" text="Try refreshing, or check back later." />
 
-			<!-- Top placement -->
-			<div v-if="dashboard.total.value >= 0 && (hasWidgets('top') || dirty)" class="widget-panel mb-3">
-				<v-tabs v-model="activeTabs['top']" show-arrows>
-					<v-tab v-for="settings in getWidgets('top')" :key="settings.id" :value="settings.id" class="widget-tab" :class="{ drop: dropTargetId === settings.id }" :draggable="editable" @dragstart="editable && onDragStart($event, settings.id)" @dragover="editable && onDragOver($event, settings.id)" @dragleave="onDragLeave" @drop="editable && onDrop($event, settings.id, 'top')" @dragend="onDragEnd" @click="setActiveTab('top', settings.id, $event)">{{ settings.label }}<v-icon v-if="editable && activeTabs['top'] === settings.id" icon="mdi-tune-variant" class="tab-settings-icon ml-2" size="small" title="Settings..." @click.stop="openWidgetSettings(settings.id)" /></v-tab>
-					<v-tab v-if="editable" class="widget-tab" min-width="0" :class="{ drop: dropTargetId === '+top' }" @dragover="onDragOver($event, '+top')" @dragleave="onDragLeave" @drop="onDrop($event, '+top', 'top')" @click="openAddWidget('top')" title="Add widget..."><v-icon icon="mdi-plus-circle-outline" size="small" class="add-widget-icon" /></v-tab>
-				</v-tabs>
-				<div class="widget-window" :style="{ minHeight: lockedHeight('top') }">
-					<div v-for="settings in getWidgets('top')" v-show="getActiveTab('top') === settings.id" :key="settings.id" class="widget-window-item">
-						<ErrorBoundary><component :is="getComponent(settings.type)" v-if="getComponent(settings.type)" :ref="(el: ComponentPublicInstance | null) => setWidgetRef(settings.id, el)" :settings="settings" :active="getActiveTab('top') === settings.id" :editable="editable" @open-dialog="(_id: string, event: ZenoEvent) => openEventDialog(event)" @remove-event="(id: string) => removeEvent(id)" /></ErrorBoundary>
-					</div>
-				</div>
-			</div>
-
-			<!-- Left + Right placement -->
+			<!-- Widget panels -->
 			<v-row v-if="dashboard.total.value >= 0">
-				<v-col cols="12" md="6" v-if="hasWidgets('left') || dirty">
+				<v-col v-for="placement in visiblePlacements" :key="placement" cols="12" :md="placement === 'top' ? 12 : 6">
 					<div class="widget-panel">
-						<v-tabs v-model="activeTabs['left']" show-arrows>
-							<v-tab v-for="settings in getWidgets('left')" :key="settings.id" :value="settings.id" class="widget-tab" :class="{ drop: dropTargetId === settings.id }" :draggable="editable" @dragstart="editable && onDragStart($event, settings.id)" @dragover="editable && onDragOver($event, settings.id)" @dragleave="onDragLeave" @drop="editable && onDrop($event, settings.id, 'left')" @dragend="onDragEnd" @click="setActiveTab('left', settings.id, $event)">{{ settings.label }}<v-icon v-if="editable && activeTabs['left'] === settings.id" icon="mdi-tune-variant" class="tab-settings-icon ml-2" size="small" title="Settings..." @click.stop="openWidgetSettings(settings.id)" /></v-tab>
-							<v-tab v-if="editable" class="widget-tab" min-width="0" :class="{ drop: dropTargetId === '+left' }" @dragover="onDragOver($event, '+left')" @dragleave="onDragLeave" @drop="onDrop($event, '+left', 'left')" @click="openAddWidget('left')" title="Add widget..."><v-icon icon="mdi-plus-circle-outline" size="small" class="add-widget-icon" /></v-tab>
+						<v-tabs v-model="activeTabs[placement]" show-arrows>
+							<v-tab v-for="settings in getWidgets(placement)" :key="settings.id" :value="settings.id" class="widget-tab" :class="{ drop: dropTargetId === settings.id }" :draggable="editable" @dragstart="editable && onDragStart($event, settings.id)" @dragover="editable && onDragOver($event, settings.id)" @dragleave="onDragLeave" @drop="editable && onDrop($event, settings.id, placement)" @dragend="onDragEnd" @click="setActiveTab(placement, settings.id, $event)">{{ settings.label }}<v-icon v-if="editable && activeTabs[placement] === settings.id" icon="mdi-tune-variant" class="tab-settings-icon ml-2" size="small" title="Settings..." @click.stop="openWidgetSettings(settings.id)" /></v-tab>
+							<v-tab v-if="editable" class="widget-tab" min-width="0" :class="{ drop: dropTargetId === `+${placement}` }" @dragover="onDragOver($event, `+${placement}`)" @dragleave="onDragLeave" @drop="onDrop($event, `+${placement}`, placement)" @click="openAddWidget(placement)" title="Add widget..."><v-icon icon="mdi-plus-circle-outline" size="small" class="add-widget-icon" /></v-tab>
 						</v-tabs>
-						<div class="widget-window" :style="{ minHeight: lockedHeight('left') }">
-							<div v-for="settings in getWidgets('left')" v-show="getActiveTab('left') === settings.id" :key="settings.id" class="widget-window-item">
-								<ErrorBoundary><component :is="getComponent(settings.type)" v-if="getComponent(settings.type)" :ref="(el: ComponentPublicInstance | null) => setWidgetRef(settings.id, el)" :settings="settings" :active="getActiveTab('left') === settings.id" :editable="editable" @open-dialog="(_id: string, event: ZenoEvent) => openEventDialog(event)" @remove-event="(id: string) => removeEvent(id)" /></ErrorBoundary>
-							</div>
-						</div>
-					</div>
-				</v-col>
-				<v-col cols="12" md="6" v-if="hasWidgets('right') || dirty">
-					<div class="widget-panel">
-						<v-tabs v-model="activeTabs['right']" show-arrows>
-							<v-tab v-for="settings in getWidgets('right')" :key="settings.id" :value="settings.id" class="widget-tab" :class="{ drop: dropTargetId === settings.id }" :draggable="editable" @dragstart="editable && onDragStart($event, settings.id)" @dragover="editable && onDragOver($event, settings.id)" @dragleave="onDragLeave" @drop="editable && onDrop($event, settings.id, 'right')" @dragend="onDragEnd" @click="setActiveTab('right', settings.id, $event)">{{ settings.label }}<v-icon v-if="editable && activeTabs['right'] === settings.id" icon="mdi-tune-variant" class="tab-settings-icon ml-2" size="small" title="Settings..." @click.stop="openWidgetSettings(settings.id)" /></v-tab>
-							<v-tab v-if="editable" class="widget-tab" min-width="0" :class="{ drop: dropTargetId === '+right' }" @dragover="onDragOver($event, '+right')" @dragleave="onDragLeave" @drop="onDrop($event, '+right', 'right')" @click="openAddWidget('right')" title="Add widget..."><v-icon icon="mdi-plus-circle-outline" size="small" class="add-widget-icon" /></v-tab>
-						</v-tabs>
-						<div class="widget-window" :style="{ minHeight: lockedHeight('right') }">
-							<div v-for="settings in getWidgets('right')" v-show="getActiveTab('right') === settings.id" :key="settings.id" class="widget-window-item">
-								<ErrorBoundary><component :is="getComponent(settings.type)" v-if="getComponent(settings.type)" :ref="(el: ComponentPublicInstance | null) => setWidgetRef(settings.id, el)" :settings="settings" :active="getActiveTab('right') === settings.id" :editable="editable" @open-dialog="(_id: string, event: ZenoEvent) => openEventDialog(event)" @remove-event="(id: string) => removeEvent(id)" /></ErrorBoundary>
+						<div class="widget-window" :style="{ minHeight: lockedHeight(placement) }">
+							<div v-for="settings in getWidgets(placement)" v-show="getActiveTab(placement) === settings.id" :key="settings.id" class="widget-window-item">
+								<ErrorBoundary><component :is="getComponent(settings.type)" v-if="getComponent(settings.type)" :ref="(el: ComponentPublicInstance | null) => setWidgetRef(settings.id, el)" :settings="settings" :active="getActiveTab(placement) === settings.id" :editable="editable" @open-dialog="(_id: string, event: ZenoEvent) => openEventDialog(event)" @remove-event="(id: string) => removeEvent(id)" /></ErrorBoundary>
 							</div>
 						</div>
 					</div>
