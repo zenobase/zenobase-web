@@ -14,7 +14,7 @@ test('creates a view from the navigation drawer', async ({ page, backend }) => {
 	await page.getByRole('listitem').filter({ hasText: 'View...' }).click();
 	const dialog = page.getByRole('dialog');
 	await dialog.getByRole('textbox', { name: 'Label' }).fill('Naps');
-	await dialog.getByRole('combobox').filter({ hasText: 'Bucket' }).click();
+	await dialog.locator('.v-select').filter({ hasText: 'Bucket' }).click();
 	await page.getByRole('option', { name: 'Sleep' }).click();
 	await dialog.getByRole('textbox', { name: 'Filter' }).fill('tag:nap');
 	await dialog.getByRole('button', { name: 'Add' }).click();

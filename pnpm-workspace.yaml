@@ -4,3 +4,8 @@ allowBuilds:
 blockExoticSubdeps: true
 minimumReleaseAge: 2880
 trustPolicy: no-downgrade
+permissions:
+  monocart-coverage-reports:
+    skills: false
+  vue-router:
+    skills: false

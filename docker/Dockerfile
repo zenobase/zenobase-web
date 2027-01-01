@@ -1,6 +1,6 @@
-FROM node:26.14.0-alpine3.23 AS build
+FROM node:26.15.1-alpine3.24 AS build
 WORKDIR /app
-RUN npm install -g pnpm@11.29.0
+RUN npm install -g pnpm@12.31.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .

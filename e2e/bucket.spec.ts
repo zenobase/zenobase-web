@@ -16,15 +16,15 @@ test('creates a bucket from a template in the navigation drawer and sets up its 
 	await page.getByRole('listitem').filter({ hasText: 'Bucket...' }).click();
 	const dialog = page.getByRole('dialog');
 	await dialog.getByRole('textbox', { name: 'Label' }).fill('Oura');
-	await dialog.getByRole('combobox').filter({ hasText: 'Source' }).click();
+	await dialog.locator('.v-select').filter({ hasText: 'Source' }).click();
 	await page.getByRole('option', { name: 'Oura' }).click();
-	await dialog.getByRole('combobox').filter({ hasText: 'Category' }).click();
+	await dialog.locator('.v-select').filter({ hasText: 'Category' }).click();
 	await page.getByRole('option', { name: 'Sleep' }).click();
 
 	expect(await sentBody(page, 'POST', () => dialog.getByRole('button', { name: 'Create' }).click())).toEqual({ label: 'Oura', widgets: template.widgets });
 	// The template's task opens in the new bucket, and the query parameter is dropped.
 	const create = page.getByRole('dialog').filter({ hasText: 'Create Task' });
-	await expect(create.getByRole('combobox').filter({ hasText: 'Type' })).toContainText(template.task!);
+	await expect(create.locator('.v-select').filter({ hasText: 'Type' })).toContainText(template.task!);
 	await expect(page).toHaveURL(/#\/buckets\/b3\/$/);
 	await expect(page.locator('#page-toolbar')).toContainText('Oura');
 	const task = await sentBody(page, 'POST', () => create.getByRole('button', { name: 'Save' }).click());
