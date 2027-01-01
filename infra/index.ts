@@ -246,29 +246,32 @@ new aws.s3.BucketPolicy("zenobase-web", {
     ),
 });
 
-// GitHub Actions IAM role
+// GitHub Actions IAM roles
 const oidcProvider = aws.iam.getOpenIdConnectProvider({
     url: "https://token.actions.githubusercontent.com",
 });
 
+const githubActionsTrust = (subject: string) => oidcProvider.then(provider =>
+    JSON.stringify({
+        Version: "2012-10-17",
+        Statement: [{
+            Effect: "Allow",
+            Principal: { Federated: provider.arn },
+            Action: "sts:AssumeRoleWithWebIdentity",
+            Condition: {
+                StringEquals: {
+                    "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+                    "token.actions.githubusercontent.com:sub": `repo:zenobase/zenobase-web:${subject}`,
+                },
+            },
+        }],
+    }),
+);
+
+// Deploy and Cleanup workflows: jobs in the prod environment, which only allows main.
 const githubActionsRole = new aws.iam.Role("GitHubActionsZenobaseWeb", {
     name: "GitHubActionsZenobaseWeb",
-    assumeRolePolicy: oidcProvider.then(provider =>
-        JSON.stringify({
-            Version: "2012-10-17",
-            Statement: [{
-                Effect: "Allow",
-                Principal: { Federated: provider.arn },
-                Action: "sts:AssumeRoleWithWebIdentity",
-                Condition: {
-                    StringEquals: {
-                        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-                        "token.actions.githubusercontent.com:sub": "repo:zenobase/zenobase-web:environment:prod",
-                    },
-                },
-            }],
-        }),
-    ),
+    assumeRolePolicy: githubActionsTrust("environment:prod"),
 });
 
 new aws.iam.RolePolicy("GitHubActionsZenobaseWeb", {
@@ -277,9 +280,10 @@ new aws.iam.RolePolicy("GitHubActionsZenobaseWeb", {
         JSON.stringify({
             Version: "2012-10-17",
             Statement: [
+                // Only Cleanup uses S3
                 {
                     Effect: "Allow",
-                    Action: ["s3:PutObject", "s3:DeleteObject"],
+                    Action: "s3:DeleteObject",
                     Resource: `${bucketArn}/*`,
                 },
                 {
@@ -292,7 +296,6 @@ new aws.iam.RolePolicy("GitHubActionsZenobaseWeb", {
                     Action: [
                         "cloudfront:CreateInvalidation",
                         "cloudfront:GetDistribution",
-                        "cloudfront:GetDistributionConfig",
                         "cloudfront:UpdateDistribution",
                         "cloudfront:ListTagsForResource",
                     ],
@@ -311,7 +314,35 @@ new aws.iam.RolePolicy("GitHubActionsZenobaseWeb", {
     ),
 });
 
+// Build workflow: jobs on main without an environment (a job's environment replaces the ref in the subject).
+const githubActionsBuildRole = new aws.iam.Role("GitHubActionsZenobaseWebBuild", {
+    name: "GitHubActionsZenobaseWebBuild",
+    assumeRolePolicy: githubActionsTrust("ref:refs/heads/main"),
+});
+
+new aws.iam.RolePolicy("GitHubActionsZenobaseWebBuild", {
+    role: githubActionsBuildRole.id,
+    policy: bucket.arn.apply(bucketArn =>
+        JSON.stringify({
+            Version: "2012-10-17",
+            Statement: [
+                {
+                    Effect: "Allow",
+                    Action: "s3:PutObject",
+                    Resource: `${bucketArn}/*`,
+                },
+                {
+                    Effect: "Allow",
+                    Action: "s3:ListBucket",
+                    Resource: bucketArn,
+                },
+            ],
+        }),
+    ),
+});
+
 export const bucketName = bucket.bucket;
 export const distributionId = distribution.id;
 export const domainName = distribution.domainName;
 export const githubActionsRoleArn = githubActionsRole.arn;
+export const githubActionsBuildRoleArn = githubActionsBuildRole.arn;
