@@ -37,6 +37,7 @@ function createTestComponent(bucketId: string, httpGet: (url: string) => Promise
 	});
 
 	return {
+		wrapper,
 		parent: wrapper.vm.dashboard,
 		locationChanges,
 		setLocationParams: (params: Record<string, string | string[] | undefined>) => {
@@ -57,6 +58,16 @@ describe('useDashboard', () => {
 			expect(parent.total.value).toBe(42);
 			expect(parent.generation.value).toBe(1);
 		});
+	});
+
+	it('does not refresh after unmounting', () => {
+		const httpGet = vi.fn();
+		const { wrapper, parent } = createTestComponent('bucket1', httpGet);
+
+		wrapper.unmount();
+		parent.refresh();
+
+		expect(httpGet).not.toHaveBeenCalled();
 	});
 
 	it('sets total to -1 when facetless request fails', async () => {

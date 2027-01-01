@@ -1,4 +1,4 @@
-import { type InjectionKey, type MaybeRefOrGetter, type Ref, ref, toValue } from 'vue';
+import { type InjectionKey, type MaybeRefOrGetter, onScopeDispose, type Ref, ref, toValue } from 'vue';
 import type { BaseWidgetParams, SearchResult } from '../../types/search';
 import { Constraint } from '../../utils/constraint';
 import { param } from '../../utils/helpers';
@@ -45,6 +45,10 @@ export function useDashboard(
 	const totalB = ref<number | null>(null);
 	const generation = ref(0);
 	let pendingRefresh = 0;
+	let disposed = false;
+	onScopeDispose(() => {
+		disposed = true;
+	});
 
 	function parseConstraints(value: string | string[] | undefined): Constraint[] {
 		if (!value) return [];
@@ -111,6 +115,8 @@ export function useDashboard(
 	}
 
 	function refresh() {
+		// Callers refresh after a delay or a request, when the user may have left and the route no longer has a bucket.
+		if (disposed) return;
 		updateConstraints();
 		pendingRefresh++;
 		const current = pendingRefresh;

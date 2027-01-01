@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
-import { createMemoryHistory, createRouter } from 'vue-router';
+import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 import type { Bucket } from '../../../types';
 import { apiResponse, vuetify } from '../../__tests__/mount';
 import api, { ApiError } from '../../api';
@@ -17,6 +17,7 @@ interface DashboardPageState {
 	onWidgetRemoved(): void;
 	editingWidgetSettings: { id: string } | null;
 	bucket: Bucket | null;
+	dirty: boolean;
 	message: string;
 	loading: boolean;
 	canManage: boolean;
@@ -32,17 +33,33 @@ const bucket = (overrides: Partial<Bucket> = {}): Bucket => ({
 
 const bucketWith = (b: Bucket) => (url: string) => Promise.resolve(apiResponse(url === '/buckets/b1' ? b : {}));
 
+function deferred() {
+	let resolve!: (value: unknown) => void;
+	let reject!: (error: unknown) => void;
+	const promise = new Promise((res, rej) => {
+		resolve = res;
+		reject = rej;
+	});
+	return { promise, resolve, reject };
+}
+
 async function mountPage(get: (url: string) => Promise<unknown> = bucketWith(bucket()), userId: string | null = 'u1') {
 	vi.spyOn(api, 'get').mockImplementation(get as never);
-	const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/buckets/:bucketId/', component: DashboardPage }] });
+	const router = createRouter({
+		history: createMemoryHistory(),
+		routes: [
+			{ path: '/', component: { render: () => null } },
+			{ path: '/buckets/:bucketId/', component: DashboardPage },
+		],
+	});
 	await router.push('/buckets/b1/');
 	const alertApi = useAlert();
 	const auth = { user: ref(userId ? { '@id': userId } : null) };
-	const wrapper = mount(DashboardPage, {
+	const wrapper = mount(RouterView, {
 		global: { plugins: [router, vuetify], provide: { [alertKey as symbol]: alertApi, [authKey as symbol]: auth }, stubs: { teleport: true } },
 	});
 	await flushPromises();
-	return { wrapper, vm: wrapper.vm as unknown as DashboardPageState, alertApi };
+	return { wrapper, vm: wrapper.findComponent(DashboardPage).vm as unknown as DashboardPageState, alertApi, router };
 }
 
 describe('DashboardPage', () => {
@@ -140,6 +157,49 @@ describe('DashboardPage', () => {
 		respond(apiResponse({ total: 1 }));
 		await flushPromises();
 		expect(win().style.minHeight).toBe('');
+	});
+
+	it('requests nothing more once the user has left before the bucket loaded', async () => {
+		const loading = deferred();
+		const { router } = await mountPage(() => loading.promise);
+
+		await router.push('/');
+		loading.resolve(apiResponse(bucket()));
+		await flushPromises();
+
+		expect(vi.mocked(api.get).mock.calls).toEqual([['/buckets/b1']]);
+	});
+
+	it.each([
+		['response', (b1: ReturnType<typeof deferred>) => b1.resolve(apiResponse(bucket()))],
+		['error', (b1: ReturnType<typeof deferred>) => b1.reject(new ApiError(404, null))],
+	])('ignores a late %s for the previous bucket', async (_, settle) => {
+		const b1 = deferred();
+		const { vm, router } = await mountPage((url) => (url === '/buckets/b1' ? b1.promise : Promise.resolve(apiResponse(url === '/buckets/b2' ? bucket({ '@id': 'b2' }) : {}))));
+
+		await router.push('/buckets/b2/');
+		await flushPromises();
+		settle(b1);
+		await flushPromises();
+
+		expect(vm.bucket?.['@id']).toBe('b2');
+		expect(vm.message).toBe('');
+	});
+
+	it('keeps unsaved changes when a save of the previous bucket completes', async () => {
+		const put = deferred();
+		vi.spyOn(api, 'put').mockReturnValue(put.promise as never);
+		const { vm, router } = await mountPage((url) => Promise.resolve(apiResponse(bucket({ '@id': url.split('/')[2], version: 1 }))));
+		const saved = vm.saveBucket();
+
+		await router.push('/buckets/b2/');
+		await flushPromises();
+		vm.dirty = true;
+		put.resolve(apiResponse(null));
+		await saved;
+
+		expect(vm.bucket).toMatchObject({ '@id': 'b2', version: 1 });
+		expect(vm.dirty).toBe(true);
 	});
 
 	it.each([
