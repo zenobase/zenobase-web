@@ -376,12 +376,15 @@ function onWidgetRemoved() {
 
 async function loadBucket() {
 	message.value = '';
+	const id = bucketId.value;
 	try {
-		const response = await api.get<Bucket>(`/buckets/${bucketId.value}`);
+		const response = await api.get<Bucket>(`/buckets/${id}`);
+		if (id !== bucketId.value) return;
 		response.data.widgets = filterWidgets(response.data.widgets ?? []);
 		bucket.value = response.data;
 		dashboard.refresh();
 	} catch (e: unknown) {
+		if (id !== bucketId.value) return;
 		const status = (e as { status?: number }).status;
 		if (status && status < 500) {
 			message.value = "Can't retrieve this bucket.";
