@@ -97,3 +97,28 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  screenshots:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6.1.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Screenshot tests
+        run: pnpm test:e2e:screenshots
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: screenshots-report
+          path: playwright-report/
+          retention-days: 7
