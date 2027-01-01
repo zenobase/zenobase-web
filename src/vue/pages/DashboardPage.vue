@@ -95,14 +95,16 @@ async function runTask(taskId: string): Promise<boolean> {
 }
 
 async function saveBucket() {
-	if (!bucket.value) return;
+	const saved = bucket.value;
+	if (!saved) return;
 	alertApi.clear();
 	try {
-		const response = await api.put(`/buckets/${bucketId.value}`, bucket.value);
-		if (bucket.value.version) {
-			bucket.value.version += 1;
+		const response = await api.put(`/buckets/${bucketId.value}`, saved);
+		if (saved.version) {
+			saved.version += 1;
 		}
-		dirty.value = false;
+		// The user may have switched to another bucket, which can have unsaved changes of its own.
+		if (bucket.value === saved) dirty.value = false;
 		alertApi.show('Saved settings.', 'success', response.headers('X-Command-ID') || '');
 	} catch (e: unknown) {
 		const status = (e as { status?: number }).status;

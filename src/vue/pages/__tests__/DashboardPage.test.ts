@@ -17,6 +17,7 @@ interface DashboardPageState {
 	onWidgetRemoved(): void;
 	editingWidgetSettings: { id: string } | null;
 	bucket: Bucket | null;
+	dirty: boolean;
 	message: string;
 	loading: boolean;
 	canManage: boolean;
@@ -183,6 +184,22 @@ describe('DashboardPage', () => {
 
 		expect(vm.bucket?.['@id']).toBe('b2');
 		expect(vm.message).toBe('');
+	});
+
+	it('keeps unsaved changes when a save of the previous bucket completes', async () => {
+		const put = deferred();
+		vi.spyOn(api, 'put').mockReturnValue(put.promise as never);
+		const { vm, router } = await mountPage((url) => Promise.resolve(apiResponse(bucket({ '@id': url.split('/')[2], version: 1 }))));
+		const saved = vm.saveBucket();
+
+		await router.push('/buckets/b2/');
+		await flushPromises();
+		vm.dirty = true;
+		put.resolve(apiResponse(null));
+		await saved;
+
+		expect(vm.bucket).toMatchObject({ '@id': 'b2', version: 1 });
+		expect(vm.dirty).toBe(true);
 	});
 
 	it.each([
