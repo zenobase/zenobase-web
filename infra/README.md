@@ -38,14 +38,15 @@ pulumi config set certificateArn <arn>
 
 ## Bootstrap
 
-1. Run `../deploy.sh` to create all infrastructure (S3 bucket, CloudFront distribution, GitHub Actions IAM role).
-2. Set GitHub Actions variables:
+1. Run `../deploy.sh` to create all infrastructure (S3 bucket, CloudFront distribution, GitHub Actions IAM roles).
+2. Set GitHub Actions variables (the Build workflow has its own role; Deploy and Cleanup share the other):
    ```sh
    gh variable set AWS_ROLE_ARN --body "$(pulumi stack output githubActionsRoleArn)"
+   gh variable set AWS_BUILD_ROLE_ARN --body "$(pulumi stack output githubActionsBuildRoleArn)"
    gh variable set AWS_REGION --body "us-east-1"
    gh variable set S3_BUCKET --body "$(pulumi stack output bucketName)"
    ```
-3. Create the `prod` GitHub environment, limited to `main`, and store a Pulumi access token in it. The role only trusts jobs running in it.
+3. Create the `prod` GitHub environment, limited to `main`, and store a Pulumi access token in it. The deploy role only trusts jobs running in it; the build role trusts jobs on `main` that have no environment.
    ```sh
    gh api -X PUT repos/zenobase/zenobase-web/environments/prod --input - <<< '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
    gh api -X POST repos/zenobase/zenobase-web/environments/prod/deployment-branch-policies -f name=main -f type=branch

@@ -18,13 +18,13 @@ on:
   workflow_dispatch:
 
 permissions:
-  id-token: write
   contents: read
 
 jobs:
+  # Runs dependency code, so it gets no AWS access.
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
-    environment: prod
     steps:
       - uses: actions/checkout@v7
 
@@ -63,9 +63,28 @@ jobs:
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  # The role trusts any job on main that has id-token: write and no environment.
+  upload:
+    needs: build
+    runs-on: ubuntu-26.04
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
       - uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-to-assume: ${{ vars.AWS_BUILD_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
       - name: Upload build to S3
