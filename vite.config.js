@@ -50,7 +50,7 @@ export default defineConfig({
 					groups: [
 						{ name: 'preload-helper', test: /preload-helper/, priority: 100 },
 						{ name: 'echarts', test: /node_modules\/echarts/, priority: 10 },
-						{ name: 'deckgl', test: /node_modules\/@deck\.gl/, priority: 10 },
+						{ name: 'deckgl', test: /node_modules\/@(deck|luma)\.gl/, priority: 10 },
 						{ name: 'gmaps', test: /node_modules\/@googlemaps/, priority: 10 },
 						{ name: 'moment', test: /node_modules\/moment(-timezone)?\//, priority: 10 },
 						{ name: 'vendor', test: /node_modules/, priority: 0 },
