@@ -16,4 +16,5 @@ test('updates the email address', async ({ page, backend }) => {
 	await email.fill('alice@example.org');
 	expect(await sentBody(page, 'POST', () => page.getByRole('button', { name: 'Save' }).click())).toEqual({ email: 'alice@example.org' });
 	await expect(page.getByText('Email updated.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
 });

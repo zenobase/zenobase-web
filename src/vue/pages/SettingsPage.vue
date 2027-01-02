@@ -159,8 +159,9 @@ async function saveEmail() {
 	settingsMessage.value = '';
 	if (!emailDirty.value) return;
 	try {
-		const response = await api.post(`/users/@${auth.user.value!.name}`, { email: settingsEmail.value });
-		alertApi.show('Email updated. Please check your inbox to verify your new address.', 'success', response.headers('X-Command-ID') || '');
+		await api.post(`/users/@${auth.user.value!.name}`, { email: settingsEmail.value });
+		// No undo: it would revert our copy of the address but not Auth0's.
+		alertApi.show('Email updated. Please check your inbox to verify your new address.', 'success');
 		await auth.whoami();
 	} catch (e: unknown) {
 		const status = (e as { status?: number }).status;
