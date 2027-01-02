@@ -16,6 +16,7 @@ interface DashboardPageState {
 	removeEvent(id: string): Promise<void>;
 	onWidgetRemoved(): void;
 	editingWidgetSettings: { id: string } | null;
+	editingWidgetType: string;
 	bucket: Bucket | null;
 	dirty: boolean;
 	message: string;
@@ -121,6 +122,7 @@ describe('DashboardPage', () => {
 	it('keeps the last widget', async () => {
 		const { vm, alertApi } = await mountPage();
 		vm.editingWidgetSettings = { id: 'w1' };
+		vm.editingWidgetType = 'list';
 
 		vm.onWidgetRemoved();
 
