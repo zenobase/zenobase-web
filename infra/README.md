@@ -52,5 +52,5 @@ pulumi config set certificateArn <arn>
    gh api -X POST repos/zenobase/zenobase-web/environments/prod/deployment-branch-policies -f name=main -f type=branch
    gh secret set PULUMI_ACCESS_TOKEN --env prod
    ```
-4. Create a DNS CNAME record pointing `zenobase.com` to the CloudFront distribution (`pulumi stack output domainName`).
+4. Create DNS ALIAS records pointing `zenobase.com` and `www.zenobase.com` to the CloudFront distribution (`pulumi stack output domainName`).
 5. Push to `main` to trigger the CI workflow (builds and uploads to S3).
