@@ -27,20 +27,32 @@ const oac = new aws.cloudfront.OriginAccessControl("zenobase-web", {
     signingProtocol: "sigv4",
 });
 
+// Redirects www → apex, keeping the query string. Included in both viewer-request functions below.
+const redirectWww = `
+function redirectWww(request) {
+    if (request.headers.host.value !== 'www.zenobase.com') {
+        return null;
+    }
+    var query = request.rawQueryString();
+    return {
+        statusCode: 301,
+        statusDescription: 'Moved Permanently',
+        headers: { location: { value: 'https://zenobase.com' + request.uri + (query ? '?' + query : '') } },
+    };
+}
+`;
+
 // CloudFront function to redirect www → apex and rewrite subdirectory URLs to index.html
 // (defaultRootObject only applies to the root URL, not subdirectories)
 const rewriteFunction = new aws.cloudfront.Function("rewrite-uri", {
     name: "zenobase-web-rewrite-uri",
     runtime: "cloudfront-js-2.0",
-    code: `
+    code: `${redirectWww}
 function handler(event) {
     var request = event.request;
-    if (request.headers.host.value === 'www.zenobase.com') {
-        return {
-            statusCode: 301,
-            statusDescription: 'Moved Permanently',
-            headers: { location: { value: 'https://zenobase.com' + request.uri } },
-        };
+    var redirect = redirectWww(request);
+    if (redirect) {
+        return redirect;
     }
     var uri = request.uri;
     if (uri.endsWith('/')) {
@@ -57,16 +69,9 @@ function handler(event) {
 const wwwRedirect = new aws.cloudfront.Function("www-redirect", {
     name: "www-redirect",
     runtime: "cloudfront-js-2.0",
-    code: `
+    code: `${redirectWww}
 function handler(event) {
-    if (event.request.headers.host.value === 'www.zenobase.com') {
-        return {
-            statusCode: 301,
-            statusDescription: 'Moved Permanently',
-            headers: { location: { value: 'https://zenobase.com' + event.request.uri } },
-        };
-    }
-    return event.request;
+    return redirectWww(event.request) || event.request;
 }
 `,
 });
