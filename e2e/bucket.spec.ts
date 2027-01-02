@@ -8,7 +8,7 @@ test('creates a bucket from a template in the navigation drawer and sets up its 
 	backend.on('GET', '/buckets/b3', { body: { ...bucket, '@id': 'b3', label: 'Oura', widgets: [] } });
 	backend.on('GET', '/buckets/b3/', { body: { total: 0 } });
 	backend.on('POST', '/tasks/', { status: 201, body: { '@id': 't1' } });
-	backend.on('GET', '/tasks/t1', { body: { '@id': 't1', type: template.task } });
+	backend.on('POST', '/refreshes/', { status: 202, body: { '@id': 'r1', state: 'succeeded' } });
 
 	await page.goto('/');
 	await page.locator('.v-app-bar-nav-icon').click();

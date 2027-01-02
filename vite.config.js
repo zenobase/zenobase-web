@@ -76,6 +76,7 @@ export default defineConfig({
 			'/credentials': 'http://localhost:9000',
 			'/external-clients': 'http://localhost:9000',
 			'/tasks': 'http://localhost:9000',
+			'/refreshes': 'http://localhost:9000',
 			'/jobs': 'http://localhost:9000',
 			'/journal': 'http://localhost:9000',
 			'/payments': 'http://localhost:9000',

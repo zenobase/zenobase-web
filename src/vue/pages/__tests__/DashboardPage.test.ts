@@ -66,14 +66,11 @@ async function mountPage(get: (url: string) => Promise<unknown> = bucketWith(buc
 describe('DashboardPage', () => {
 	it.each([
 		['listing tasks', () => Promise.reject(new ApiError(503, null)), "Couldn't refresh this bucket's tasks. Try again later or contact support."],
-		[
-			'fetching a task',
-			(url: string) => (url.endsWith('/tasks/') ? Promise.resolve(apiResponse({ tasks: [{ '@id': 't1' }] })) : Promise.reject(new TypeError('Failed to fetch'))),
-			"Couldn't refresh a task. Try again later or contact support.",
-		],
+		['refreshing a task', () => Promise.resolve(apiResponse({ tasks: [{ '@id': 't1' }] })), "Couldn't refresh a task. Try again later or contact support."],
 	])('shows an alert when %s fails', async (_, get, message) => {
 		const { vm, alertApi } = await mountPage();
 		vi.mocked(api.get).mockImplementation(get as never);
+		vi.spyOn(api, 'post').mockRejectedValue(new TypeError('Failed to fetch'));
 
 		await vm.run();
 
@@ -83,7 +80,7 @@ describe('DashboardPage', () => {
 
 	it('offers to authorize a task, and stops there', async () => {
 		const { vm, alertApi } = await mountPage();
-		vi.mocked(api.get).mockResolvedValue(apiResponse({ type: 'lastfm-tracks' }, { Link: '<https://last.example/auth>' }));
+		vi.spyOn(api, 'post').mockResolvedValue(apiResponse({ '@id': 'r1', type: 'lastfm-tracks', state: 'failed', error: 'incomplete-credentials', authorizationUrl: 'https://last.example/auth' }));
 
 		expect(await vm.runTask('t1')).toBe(true);
 		expect(alertApi.alert.value).toMatchObject({ message: 'lastfm-tracks requires authorization', action: { label: 'Authorize', url: 'https://last.example/auth' } });

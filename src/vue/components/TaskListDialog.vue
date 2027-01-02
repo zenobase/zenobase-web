@@ -100,7 +100,7 @@ async function runTask(taskId: string) {
 	const result = await runTaskRequest(taskId);
 	if (result.outcome === 'authorize') {
 		showAuthorization(alertApi, result);
-	} else if (result.outcome === 'failed') {
+	} else if (result.outcome === 'failed' || result.outcome === 'pending') {
 		message.value = result.message;
 	}
 	setTimeout(() => {

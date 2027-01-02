@@ -376,8 +376,9 @@ async function runTask(taskId: string) {
 	tasks.running[taskId] = true;
 	const result = await runTaskRequest(taskId);
 	if (result.outcome === 'authorize') {
-		window.open(result.url);
-	} else if (result.outcome === 'failed') {
+		// The run may have taken too long for the browser to still allow a popup.
+		if (!window.open(result.url)) alert(`${result.type} requires authorization: ${result.url}`);
+	} else if (result.outcome === 'failed' || result.outcome === 'pending') {
 		alert(result.message);
 	}
 	delay(() => {

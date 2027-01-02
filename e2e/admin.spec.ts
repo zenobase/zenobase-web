@@ -69,14 +69,14 @@ test('lists and deletes buckets', async ({ page, backend }) => {
 test('lists, runs and deletes tasks', async ({ page, backend }) => {
 	const task = { '@id': 't1', principal: user['@id'], bucket: 'b1', type: 'fitbit', status: 'ok', created, completed: created };
 	backend.on('GET', '/tasks/', { body: { total: 1, tasks: [task] } });
-	backend.on('GET', '/tasks/t1', { body: task });
+	backend.on('POST', '/refreshes/', { status: 202, body: { '@id': 'r1', state: 'succeeded' } });
 	backend.on('DELETE', '/tasks/t1', {});
 
 	await page.goto('/admin/#/tasks');
 	const row = page.getByRole('row').filter({ hasText: 'fitbit' });
 	await expect(row).toContainText(user.name);
 
-	const run = page.waitForRequest((r) => r.url().endsWith('/tasks/t1'));
+	const run = page.waitForRequest((r) => r.url().endsWith('/refreshes/'));
 	await row.hover();
 	await row.getByTitle('Run').click();
 	await run;

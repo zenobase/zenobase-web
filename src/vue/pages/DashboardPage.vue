@@ -90,8 +90,10 @@ async function runTask(taskId: string): Promise<boolean> {
 		showAuthorization(alertApi, result);
 	} else if (result.outcome === 'failed') {
 		alertApi.show(result.message, 'error');
+	} else if (result.outcome === 'pending') {
+		alertApi.show(result.message, 'info');
 	}
-	return result.outcome !== 'ran';
+	return result.outcome !== 'ran' && result.outcome !== 'pending';
 }
 
 async function saveBucket() {

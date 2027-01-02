@@ -85,8 +85,8 @@ describe('TaskListDialog', () => {
 	});
 
 	it('offers to authorize a task, and reports the run once the list reloads', async () => {
-		const { wrapper, vm, alertApi, get } = await open();
-		get.mockResolvedValueOnce(apiResponse({ '@id': 't1', type: 'lastfm-tracks' }, { Link: '<https://last.example/auth>' }));
+		const { wrapper, vm, alertApi } = await open();
+		vi.spyOn(api, 'post').mockResolvedValue(apiResponse({ '@id': 'r1', type: 'lastfm-tracks', state: 'failed', error: 'incomplete-credentials', authorizationUrl: 'https://last.example/auth' }));
 
 		await vm.runTask('t1');
 
@@ -97,12 +97,12 @@ describe('TaskListDialog', () => {
 	});
 
 	it('shows why a run failed until a later run succeeds', async () => {
-		const { vm, get } = await open();
-		get.mockRejectedValueOnce(new ApiError(403, null));
+		const { vm } = await open();
+		const post = vi.spyOn(api, 'post').mockResolvedValueOnce(apiResponse({ '@id': 'r1', state: 'failed', error: 'quota' }));
 		await vm.runTask('t1');
 		expect(vm.message).toBe("Couldn't refresh a task. Insufficient quota?");
 
-		get.mockResolvedValueOnce(apiResponse({ '@id': 't1', type: 'withings-steps' }));
+		post.mockResolvedValueOnce(apiResponse({ '@id': 'r2', state: 'succeeded' }));
 		await vm.runTask('t1');
 
 		expect(vm.message).toBe('');
